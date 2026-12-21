@@ -173,7 +173,7 @@ h3 { font-size: 1.2rem; line-height: 1.3 }
 .title-block { padding: 64px 0 48px; display: grid; grid-template-columns: var(--margin-col) minmax(0, 1fr); gap: 0 var(--gap); border-bottom: 1px solid var(--rule) }
 
 .portrait { width: 150px; }
-.portrait img { width: 150px; height: 180px; object-fit: cover; object-position: 50% 22%; filter: grayscale(.25) contrast(1.02); border: 1px solid var(--rule) }
+.portrait img { width: 150px; height: auto; aspect-ratio: 600 / 696; background: var(--paper-2); border: 1px solid var(--rule) }
 .portrait figcaption { font-family: var(--mono); font-size: .66rem; color: var(--ink-3); margin-top: 8px; line-height: 1.5 }
 
 .name {
@@ -402,7 +402,7 @@ main { animation: enter .45s ease both }
     .mlabel .num { display: inline; font-size: 1.2rem; margin-right: 8px }
     .mnote { display: none }
     .portrait { display: flex; gap: 14px; align-items: flex-end; width: auto; margin-bottom: 24px }
-    .portrait img { width: 96px; height: 116px }
+    .portrait img { width: 96px; height: auto }
     .colophon small { text-align: left; margin-top: 16px }
     .menu-btn { display: inline-grid }
     .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 8px 20px 14px; gap: 2px }
