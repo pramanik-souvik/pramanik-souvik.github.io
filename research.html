@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Research · Souvik Pramanik</title>
+    <meta name="description" content="Research questions: LLMs for Bengali text, vision-language models, quantum ML for medical imaging, and evaluation that holds up." />
+    <meta name="author" content="Souvik Pramanik" />
+    <meta property="og:title" content="Research · Souvik Pramanik" />
+    <meta property="og:description" content="Research questions: LLMs for Bengali text, vision-language models, quantum ML for medical imaging, and evaluation that holds up." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pramanik-souvik.github.io/research.html" />
+    <meta property="og:image" content="https://pramanik-souvik.github.io/img.jpeg" />
+    <link rel="canonical" href="https://pramanik-souvik.github.io/research.html" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23B4441F'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='17' font-style='italic' fill='white' text-anchor='middle'%3Esp%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+        (function () {
+            var d = document.documentElement; d.classList.add("js");
+            try { var t = localStorage.getItem("theme"); d.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) { d.dataset.theme = "light"; }
+        })();
+    </script>
+</head>
+<body data-page="research">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="runhead">
+        <div class="runhead-inner">
+            <a class="brand" href="index.html"><b>S. Pramanik</b> <span>/ NLP · VLM · QML</span></a>
+            <ul class="nav" id="nav">
+                <li><a href="index.html"><i>01</i>Home</a></li>
+                <li><a href="research.html" aria-current="page"><i>02</i>Research</a></li>
+                <li><a href="publications.html"><i>03</i>Publications</a></li>
+                <li><a href="projects.html"><i>04</i>Projects</a></li>
+                <li><a href="cv.html"><i>05</i>CV</a></li>
+            </ul>
+            <button class="icon-btn theme-btn" type="button" aria-label="Toggle theme"></button>
+            <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <section class="title-block">
+            <div class="mlabel"><span class="num">Research</span>Four questions</div>
+            <div class="prose">
+                <h1 class="name" style="font-size:clamp(2.2rem,5vw,3.4rem)">What I work on, <em>and why</em></h1>
+                <p class="lede" style="margin-top:20px">Most of my work starts from a practical worry: a model looks good on a benchmark, but the benchmark is small, leaky, or built for English. These are the questions I keep coming back to.</p>
+                <ol class="toc" style="margin-top:28px">
+                    <li><a href="#nlp"><span class="n">§1</span><span class="t">Can we trust LLMs with Bengali text?</span><span class="c" id="toc-nlp"></span></a></li>
+                    <li><a href="#vlm"><span class="n">§2</span><span class="t">What do models miss when meaning is split across image and text?</span><span class="c" id="toc-vlm"></span></a></li>
+                    <li><a href="#med"><span class="n">§3</span><span class="t">Can hybrid quantum-classical models help when medical data is scarce?</span><span class="c" id="toc-med"></span></a></li>
+                    <li><a href="#eval"><span class="n">§4</span><span class="t">Does the result survive a stricter test?</span><span class="c">cross-cutting</span></a></li>
+                </ol>
+            </div>
+        </section>
+
+        <section class="block rise" id="nlp">
+            <div class="mlabel"><span class="num">§1</span>Low-resource NLP &amp; LLMs
+                <div class="mnote" id="count-nlp"></div>
+            </div>
+            <div class="prose">
+                <p class="question">Can we trust large language models to read and label Bengali text?</p>
+                <p>Bengali has hundreds of millions of speakers but few clean, well-documented datasets. LLMs are increasingly used to fill that gap, both as classifiers and as cheap annotators. I study where that breaks.</p>
+                <p>In <b>MultiSoc-4D</b> I show that asking an LLM to choose from a closed label set can collapse its answers toward a few classes, and I built a four-task Bengali social media benchmark to measure it. Around that, I compare classical baselines, BanglaBERT and XLM-RoBERTa, and prompted or LoRA-tuned LLMs on sentiment, emotion, dialects and question answering.</p>
+                <p class="subhead">Papers</p>
+                <ul class="ref-list" id="refs-nlp"></ul>
+            </div>
+        </section>
+
+        <section class="block rise" id="vlm">
+            <div class="mlabel"><span class="num">§2</span>Vision-language &amp; multimodal
+                <div class="mnote" id="count-vlm"></div>
+            </div>
+            <div class="prose">
+                <p class="question">What do models miss when the meaning is split between an image and its text?</p>
+                <p>A meme, a film poster or a classroom photo carries information that neither the pixels nor the words hold alone. I compare vision-language models such as CLIP, BLIP, ViLT, FLAVA and SigLIP against single-modality and late-fusion baselines, and I report the compute and emissions cost of the comparison.</p>
+                <p>My first-author work here includes <b>Bengali MemeNet</b>, a multimodal framework for Bengali meme sentiment, and a comparison of four YOLO generations for classroom behavior detection at IEEE QPAIN 2026.</p>
+                <p class="subhead">Papers</p>
+                <ul class="ref-list" id="refs-vlm"></ul>
+            </div>
+        </section>
+
+        <section class="block rise" id="med">
+            <div class="mlabel"><span class="num">§3</span>Medical AI &amp; quantum ML
+                <div class="mnote" id="count-med"></div>
+            </div>
+            <div class="prose">
+                <p class="question">Can hybrid quantum-classical models help when medical data is scarce?</p>
+                <p>Medical imaging datasets are often small and imbalanced. At QuICK Research Lab I built classifiers that put a variational quantum circuit head on a pretrained CNN backbone, for bone fracture X-rays and fine-grained blood cell images, and compared them with purely classical heads.</p>
+                <p>I am cautious about the conclusions. Small test sets and augmentation choices can make either kind of model look better than it is, which is part of why §4 exists.</p>
+                <p class="subhead">Papers</p>
+                <ul class="ref-list" id="refs-med"></ul>
+            </div>
+        </section>
+
+        <section class="block rise" id="eval">
+            <div class="mlabel"><span class="num">§4</span>Evaluation that holds up
+                <div class="mnote">A thread through all three themes.</div>
+            </div>
+            <div class="prose">
+                <p class="question">Does the result survive a stricter test?</p>
+                <p>The finding I trust most from my own work is a negative one. In an audit of anatomy-informed masked pretraining for brain tumor MRI, a gain that looked clear in a single run largely disappeared across five seeds with paired and equivalence tests. In an implementation-readiness audit of explainable AI for lung-disease surveillance, a pooled AUC of 0.90 dropped to 0.49 on occupations the model had not seen.</p>
+                <p>I now try to build these checks in from the start: leakage-safe splits, multiple seeds, and benchmarks designed to expose failure rather than confirm success.</p>
+                <p class="subhead">Related papers</p>
+                <ul class="ref-list" id="refs-eval"></ul>
+                <p class="subhead">Related code</p>
+                <ul class="ref-list">
+                    <li><span class="v">Audit</span><span><a href="https://github.com/pramanik-souvik/Anatomy-Informed-Masking-Brain-Tumor-Classification" target="_blank" rel="noopener">Anatomy-informed masking for brain tumor MRI: a five-seed, leakage-checked audit</a></span></li>
+                    <li><span class="v">Audit</span><span><a href="https://github.com/pramanik-souvik/xai-readiness-audit-dhaka" target="_blank" rel="noopener">Implementation-readiness audit of explainable AI in Dhaka</a></span></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="block rise" id="collab">
+            <div class="mlabel"><span class="num">§5</span>Collaborations
+                <div class="mnote" id="count-collab"></div>
+            </div>
+            <div class="prose">
+                <p>I also contribute to work led by colleagues at North South University outside my main themes, including blockchain-based credit scoring and document verification, IoT for agriculture, energy forecasting, wireless antennas and robot manipulation. My role in these is usually experimental design, analysis and writing.</p>
+                <ul class="ref-list" id="refs-collab"></ul>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="colophon">
+        <div class="colophon-inner">
+            <div class="mlabel">Correspondence</div>
+            <div>
+                <p>Open to research collaborations and conversations about PhD positions. Email is the fastest way to reach me.</p>
+                <div class="links">
+                    <a class="s-email" href="#">pramanik-souvik@protonmail.com</a>
+                    <a class="s-scholar" href="#">Google Scholar</a>
+                    <a class="s-researchgate" href="#">ResearchGate</a>
+                    <a class="s-github" href="#">GitHub</a>
+                    <a class="s-linkedin" href="#">LinkedIn</a>
+                </div>
+            </div>
+            <small>Dhaka, Bangladesh<br>Last updated Dec 2026<br>© 2026 Souvik Pramanik</small>
+        </div>
+    </footer>
+
+    <script src="pubs.js"></script>
+    <script src="site.js"></script>
+</body>
+</html>

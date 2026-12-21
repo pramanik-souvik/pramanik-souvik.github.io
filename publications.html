@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Publications · Souvik Pramanik</title>
+    <meta name="description" content="All papers and preprints by Souvik Pramanik, with DOIs, code and BibTeX." />
+    <meta name="author" content="Souvik Pramanik" />
+    <meta property="og:title" content="Publications · Souvik Pramanik" />
+    <meta property="og:description" content="All papers and preprints by Souvik Pramanik, with DOIs, code and BibTeX." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pramanik-souvik.github.io/publications.html" />
+    <meta property="og:image" content="https://pramanik-souvik.github.io/img.jpeg" />
+    <link rel="canonical" href="https://pramanik-souvik.github.io/publications.html" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23B4441F'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='17' font-style='italic' fill='white' text-anchor='middle'%3Esp%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+        (function () {
+            var d = document.documentElement; d.classList.add("js");
+            try { var t = localStorage.getItem("theme"); d.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) { d.dataset.theme = "light"; }
+        })();
+    </script>
+</head>
+<body data-page="publications">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="runhead">
+        <div class="runhead-inner">
+            <a class="brand" href="index.html"><b>S. Pramanik</b> <span>/ NLP · VLM · QML</span></a>
+            <ul class="nav" id="nav">
+                <li><a href="index.html"><i>01</i>Home</a></li>
+                <li><a href="research.html"><i>02</i>Research</a></li>
+                <li><a href="publications.html" aria-current="page"><i>03</i>Publications</a></li>
+                <li><a href="projects.html"><i>04</i>Projects</a></li>
+                <li><a href="cv.html"><i>05</i>CV</a></li>
+            </ul>
+            <button class="icon-btn theme-btn" type="button" aria-label="Toggle theme"></button>
+            <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <section class="title-block">
+            <div class="mlabel"><span class="num">Publications</span>Full list</div>
+            <div class="prose">
+                <h1 class="name" style="font-size:clamp(2.2rem,5vw,3.4rem)">Papers &amp; <em>preprints</em></h1>
+                <p class="lede" style="margin-top:20px">Everything I have co-authored, with DOIs, code where it exists, and BibTeX you can copy in one click. Click a dot in the figure to jump to that paper, or a theme to filter.</p>
+                <p style="margin-top:10px"><a class="s-scholar" href="#">Google Scholar</a> · <a class="s-researchgate" href="#">ResearchGate</a></p>
+            </div>
+        </section>
+
+        <section class="block">
+            <div class="mlabel"><span class="num">Fig. 1</span>Papers by theme and month</div>
+            <figure class="figure">
+                <div class="fig-wrap" id="fig1"></div>
+                <div id="legend1"></div>
+            </figure>
+        </section>
+
+        <section class="block" style="padding-top:20px">
+            <div class="mlabel"><span class="num">Index</span>Filter
+                <div class="mnote">[C] peer-reviewed conference paper<br>[P] preprint</div>
+            </div>
+            <div>
+                <div class="controls">
+                    <input class="search" id="search" type="search" placeholder="Search titles, authors, venues" aria-label="Search publications" />
+                </div>
+                <div class="controls" style="margin-top:0">
+                    <div class="seg" id="theme-seg" role="group" aria-label="Filter by theme"></div>
+                    <div class="seg" id="type-seg" role="group" aria-label="Filter by type"></div>
+                </div>
+                <p class="count" id="count"></p>
+                <div id="publist"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="colophon">
+        <div class="colophon-inner">
+            <div class="mlabel">Correspondence</div>
+            <div>
+                <p>Open to research collaborations and conversations about PhD positions. Email is the fastest way to reach me.</p>
+                <div class="links">
+                    <a class="s-email" href="#">pramanik-souvik@protonmail.com</a>
+                    <a class="s-scholar" href="#">Google Scholar</a>
+                    <a class="s-researchgate" href="#">ResearchGate</a>
+                    <a class="s-github" href="#">GitHub</a>
+                    <a class="s-linkedin" href="#">LinkedIn</a>
+                </div>
+            </div>
+            <small>Dhaka, Bangladesh<br>Last updated Dec 2026<br>© 2026 Souvik Pramanik</small>
+        </div>
+    </footer>
+
+    <script src="pubs.js"></script>
+    <script src="site.js"></script>
+</body>
+</html>
