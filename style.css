@@ -8,8 +8,8 @@
     --paper: #FAF8F3;
     --paper-2: #F2EEE5;
     --ink: #1B1A17;
-    --ink-2: #45423C;
-    --ink-3: #7A756B;
+    --ink-2: #36342F;
+    --ink-3: #66625A;
     --rule: #DDD7CA;
     --accent: #B4441F;
     --accent-soft: rgba(180, 68, 31, .09);
@@ -17,9 +17,9 @@
     --c-vlm: #2E6A8E;
     --c-med: #4C7A3D;
     --c-collab: #8A8276;
-    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --serif: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --margin-col: 170px;
     --gap: 48px;
     --max: 1120px;
@@ -29,8 +29,8 @@
     --paper: #14130F;
     --paper-2: #1D1B17;
     --ink: #EDE8DC;
-    --ink-2: #C8C1B2;
-    --ink-3: #928B7D;
+    --ink-2: #D6D0C3;
+    --ink-3: #A8A194;
     --rule: #34302A;
     --accent: #E4835F;
     --accent-soft: rgba(228, 131, 95, .12);
@@ -42,13 +42,14 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
 
-html { font-size: 17px; -webkit-text-size-adjust: 100% }
+html { font-size: 16.5px; -webkit-text-size-adjust: 100% }
 
 body {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--serif);
     line-height: 1.6;
+    font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     transition: background-color .3s ease, color .3s ease;
@@ -171,10 +172,10 @@ h3 { font-size: 1.2rem; line-height: 1.3 }
 
 /* ── Title block (home) ───────────────────────────────────── */
 .title-block { padding: 64px 0 48px; display: grid; grid-template-columns: var(--margin-col) minmax(0, 1fr); gap: 0 var(--gap); border-bottom: 1px solid var(--rule) }
+[data-page="home"] .title-block { grid-template-columns: minmax(0, 1fr) 300px; gap: 0 56px; align-items: start }
 
-.portrait { width: 150px; }
-.portrait img { width: 150px; height: auto; aspect-ratio: 600 / 696; background: var(--paper-2); border: 1px solid var(--rule) }
-.portrait figcaption { font-family: var(--mono); font-size: .66rem; color: var(--ink-3); margin-top: 8px; line-height: 1.5 }
+.portrait { width: 300px; margin: 0; }
+.portrait img { width: 100%; height: auto; aspect-ratio: 600 / 696; background: none; border: 0; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%) }
 
 .name {
     font-size: clamp(2.6rem, 6.4vw, 4.6rem);
@@ -192,7 +193,7 @@ h3 { font-size: 1.2rem; line-height: 1.3 }
 
 .abstract { margin-top: 30px; max-width: 66ch }
 .abstract .kicker { margin-bottom: 8px }
-.abstract p { font-size: 1.12rem; line-height: 1.65; color: var(--ink-2); text-align: justify; hyphens: auto }
+.abstract p { font-size: 1.06rem; line-height: 1.7; color: var(--ink-2) }
 .keywords { margin-top: 14px; font-size: .95rem; color: var(--ink-2) }
 .keywords b { font-family: var(--mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; margin-right: 6px }
 
@@ -228,21 +229,38 @@ h3 { font-size: 1.2rem; line-height: 1.3 }
 
 /* ── Figure 1: papers by theme and month ─────────────────── */
 .figure { margin: 0 }
-.fig-wrap { position: relative; border: 1px solid var(--rule); background: var(--paper-2); padding: 22px 22px 14px; border-radius: 2px; overflow-x: auto }
-.fig-svg { width: 100%; min-width: 640px; height: auto; display: block }
-.fig-svg text { font-family: var(--mono); fill: var(--ink-3) }
-.fig-svg .row-label { font-size: 11px; fill: var(--ink-2); cursor: pointer }
-.fig-svg .row-label:hover, .fig-svg .row-label.on { fill: var(--accent) }
-.fig-svg .gridline { stroke: var(--rule); stroke-width: 1 }
-.fig-svg .dot { cursor: pointer; transition: r .15s ease, opacity .2s ease }
-.fig-svg .dot:hover, .fig-svg .dot:focus { r: 8.5; outline: none }
-.fig-svg .dot.dim { opacity: .14 }
+.fig-wrap { position: relative; border: 1px solid var(--rule); background: var(--paper-2); padding: 20px 22px 12px; border-radius: 14px }
+.fig-svg { width: 100%; height: auto; display: block; overflow: visible }
+.fig-svg text { font-family: var(--sans); fill: var(--ink-3) }
+.fig-svg .m-label { font-size: 13px; font-weight: 500; fill: var(--ink-2) }
+.fig-svg .y-label { font-size: 11px; font-weight: 600; fill: var(--ink-3); letter-spacing: .04em }
+.fig-svg .count { font-size: 14px; font-weight: 700; fill: var(--ink-2) }
+.fig-svg .count.peak { fill: var(--accent) }
+.fig-svg .peak-note { font-size: 12px; font-style: italic; fill: var(--accent) }
+.fig-svg .gridline { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 5 }
+.fig-svg .baseline { stroke: var(--ink-3); stroke-width: 1.2; opacity: .5 }
+.fig-svg .empty { fill: var(--ink-3); opacity: .5 }
+.fig-svg .tile { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform .18s ease, opacity .25s ease, filter .18s ease; outline: none }
+.fig-svg .tile:hover, .fig-svg .tile:focus-visible { transform: scale(1.12); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)) }
+.fig-svg .tile.dim { opacity: .13 }
+.fig-svg.pre-anim .tile { opacity: 0; transform: translateY(18px) }
+.fig-svg.pre-anim.play .tile { opacity: 1; transform: none; transition: transform .5s cubic-bezier(.2, .8, .2, 1.2) var(--d), opacity .4s ease var(--d) }
+.fig-svg.pre-anim.play .tile.dim { opacity: .13 }
+.fig-svg.pre-anim.play .tile:hover, .fig-svg.pre-anim.play .tile:focus-visible { transform: scale(1.12); transition-delay: 0s }
+
+.fig-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px }
+.fig-chips button { font: 500 .8rem/1 var(--sans); color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: border-color .2s, color .2s, background .2s }
+.fig-chips button i { width: 10px; height: 10px; border-radius: 3px; display: inline-block }
+.fig-chips button b { font-weight: 700; color: var(--ink-3) }
+.fig-chips button:hover { border-color: var(--ink-3); color: var(--ink) }
+.fig-chips button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--paper) ; box-shadow: inset 0 0 0 1px var(--ink) }
+
 figcaption.cap { font-size: .9rem; color: var(--ink-2); margin-top: 12px; max-width: 70ch }
 figcaption.cap b { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); font-weight: 600; margin-right: 6px }
 
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-family: var(--mono); font-size: .7rem; color: var(--ink-3) }
 .legend span { display: inline-flex; align-items: center; gap: 6px }
-.legend svg { width: 14px; height: 14px }
+.legend svg { width: 16px; height: 16px }
 
 .tip {
     position: fixed;
@@ -401,8 +419,7 @@ main { animation: enter .45s ease both }
     .mlabel { margin-bottom: 14px; padding-top: 0 }
     .mlabel .num { display: inline; font-size: 1.2rem; margin-right: 8px }
     .mnote { display: none }
-    .portrait { display: flex; gap: 14px; align-items: flex-end; width: auto; margin-bottom: 24px }
-    .portrait img { width: 96px; height: auto }
+    .portrait { order: -1; width: 180px; margin-bottom: 20px }
     .colophon small { text-align: left; margin-top: 16px }
     .menu-btn { display: inline-grid }
     .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 8px 20px 14px; gap: 2px }
@@ -428,4 +445,83 @@ main { animation: enter .45s ease both }
 @media print {
     .runhead, .colophon, .controls, .fig-wrap, .actions { display: none }
     body { background: #fff }
+}
+
+/* ── Typography: Inter everywhere, labels slightly heavier ── */
+h1, h2, h3 { font-weight: 600; letter-spacing: -.02em }
+.name { font-weight: 700; letter-spacing: -.035em; line-height: 1.02 }
+.name em { font-weight: 600 }
+.mlabel .num { font-style: normal; font-weight: 600; letter-spacing: -.01em }
+.numbers strong { font-weight: 600; letter-spacing: -.03em }
+.kicker, .mlabel, .nav a, .brand, .btn, .card .meta, .news time, .textlink,
+.ref-list .v, .subhead, .badge, .timeline .when, .skills dt, .dl .k,
+.footnotes, .keywords b, .numbers div, figcaption.cap b { font-weight: 500 }
+.card h3 { font-weight: 600 }
+
+/* ── Hero buttons and icon links ──────────────────────────── */
+.actions { align-items: center; gap: 12px }
+.btn { font-size: .82rem; letter-spacing: 0; padding: 11px 18px; border-radius: 8px; font-weight: 600 }
+.btn svg { width: 16px; height: 16px }
+.icon-row { display: inline-flex; gap: 6px; margin-left: 6px }
+.icon-link { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 8px; color: var(--ink-2); border: 1px solid var(--rule); transition: color .2s, border-color .2s, background .2s, transform .2s }
+.icon-link svg { width: 18px; height: 18px }
+.icon-link:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px) }
+
+@media (max-width: 860px) {
+    [data-page="home"] .title-block { grid-template-columns: minmax(0, 1fr) }
+    .icon-row { margin-left: 0; width: 100% }
+}
+.seg button i.sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: 0 }
+
+/* ── Fig. 1 (home): project timeline ─────────────────────── */
+.gantt { --lw: 250px; --rh: 34px; position: relative; font-family: var(--sans) }
+.g-head, .g-row, .g-grid { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); gap: 0 16px; align-items: center }
+.g-track { position: relative; height: var(--rh) }
+.g-axis { height: 26px; border-bottom: 1px solid var(--rule) }
+.g-year { position: absolute; bottom: 6px; transform: translateX(-50%); font-size: .78rem; font-weight: 700; color: var(--ink-2) }
+.g-body { position: relative; padding-bottom: 6px }
+.g-grid { position: absolute; inset: 0; pointer-events: none }
+.g-grid .g-track { height: 100% }
+.g-grid i { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--rule) }
+.g-grid i.yr { border-left: 1px solid var(--rule) }
+.g-now { position: absolute; top: -26px; bottom: 0; width: 0; border-left: 2px solid var(--accent); z-index: 2 }
+.g-now em { position: absolute; top: -2px; left: 6px; font: italic 600 .72rem/1 var(--sans); color: var(--accent); white-space: nowrap }
+.g-group { position: relative; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 16px 0 4px }
+.g-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.2 }
+.g-label span { font-size: .86rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.g-label small { font-size: .7rem; color: var(--ink-3); margin-top: 2px }
+.g-row { padding: 3px 0; transition: opacity .25s ease }
+.g-row.dim { opacity: .18 }
+.g-bar { position: absolute; top: 50%; height: 14px; margin-top: -7px; border-radius: 999px; background: var(--c); cursor: default; transform-origin: left center; transition: height .15s, margin .15s, box-shadow .15s; outline: none }
+.g-row.pos .g-bar { background: color-mix(in srgb, var(--c) 45%, transparent); height: 10px; margin-top: -5px }
+.g-bar.open { background: linear-gradient(90deg, var(--c) 70%, color-mix(in srgb, var(--c) 10%, transparent)) }
+.g-row.pos .g-bar.open { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent) 70%, transparent) }
+.g-bar:hover, .g-bar:focus-visible { height: 18px; margin-top: -9px; box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent) }
+.g-ms { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; transform: rotate(45deg); background: var(--paper); border: 2.5px solid var(--c); border-radius: 2px; cursor: pointer; padding: 0; z-index: 1; transition: transform .15s }
+.g-ms:not(.pre) { background: var(--ink); border-color: var(--paper) }
+[data-theme="dark"] .g-ms:not(.pre) { background: var(--ink) }
+.g-ms.first { box-shadow: 0 0 0 2.5px var(--accent) }
+.g-ms:hover, .g-ms:focus-visible { transform: rotate(45deg) scale(1.35); outline: none }
+.gantt.pre-anim .g-bar { transform: scaleX(0) }
+.gantt.pre-anim .g-ms { opacity: 0 }
+.gantt.play .g-bar { transform: none; transition: transform .7s cubic-bezier(.2, .8, .2, 1) var(--d), height .15s, margin .15s, box-shadow .15s }
+.gantt.play .g-ms { opacity: 1; transition: opacity .3s ease calc(var(--d) + .55s), transform .15s }
+.tip .tip-n { font-size: .72rem; opacity: .75 }
+
+.legend .lg-bar { width: 22px; height: 8px; border-radius: 999px; background: var(--ink-2); display: inline-block }
+.legend .lg-bar.open { background: linear-gradient(90deg, var(--ink-2) 50%, transparent) }
+.legend .lg-ms { width: 10px; height: 10px; transform: rotate(45deg); display: inline-block; background: var(--ink); border: 2px solid var(--paper); outline: 1px solid var(--ink-3); margin: 0 3px }
+.legend .lg-ms.pre { background: var(--paper); border: 2px solid var(--ink-2); outline: none }
+.legend .lg-ms.first { box-shadow: 0 0 0 2px var(--accent); outline: none }
+
+@media (max-width: 700px) {
+    .gantt { --lw: 0px; --rh: 22px }
+    .g-head, .g-row, .g-grid { gap: 0 }
+    .g-row { grid-template-columns: minmax(0, 1fr); padding: 6px 0 2px }
+    .g-row .g-label { flex-direction: row; gap: 8px; align-items: baseline }
+    .g-row .g-label span { flex: 1 1 auto; min-width: 0 }
+    .g-row .g-label small { flex: 0 0 auto; white-space: nowrap }
+    .g-label span { font-size: .8rem }
+    .g-head .g-label, .g-grid > div:first-child { display: none }
+    .g-head, .g-grid { grid-template-columns: minmax(0, 1fr) }
 }

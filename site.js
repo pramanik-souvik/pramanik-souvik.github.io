@@ -19,7 +19,29 @@ const SITE = {
         collab: { name: "Collaborative work", short: "Collaborations", page: "research.html#collab" }
     },
 
-    /* newest first; the first 5 show on the home page */
+    /* Fig. 1 on the home page. start/end are "YYYY-MM"; end null = ongoing.
+       papers: substrings of paper titles in pubs.js, drawn as milestones. */
+    positions: [
+        { title: "Undergraduate researcher, NSU", start: "2024-05", end: "2026-03" },
+        { title: "Research Assistant, QuICK Lab", start: "2026-03", end: "2026-07" },
+        { title: "Research Assistant, SEAL", start: "2026-07", end: null }
+    ],
+    timeline: [
+        { title: "Cardiovascular disease detection", theme: "med", start: "2025-02", end: "2026-02", papers: ["Cardiovascular Disease Detection"] },
+        { title: "Bengali sentiment & emotion", theme: "nlp", start: "2025-03", end: "2026-04", papers: ["Advancing Sentiment Analysis with BERT", "Multi-Class Emotion Detection"] },
+        { title: "Bone fracture: quantum & ViT", theme: "med", start: "2025-07", end: "2026-03", papers: ["Beyond Classical Limitations", "Compact Vision Transformers for BFMRX", "Bone Fracture Detection Using Vision Transformers"] },
+        { title: "Classroom behavior (YOLO)", theme: "vlm", start: "2025-07", end: "2026-04", papers: ["YOLO Variants"] },
+        { title: "Bengali MemeNet", theme: "vlm", start: "2025-09", end: "2026-01", papers: ["Bengali MemeNet"] },
+        { title: "VLMs for genres & hateful memes", theme: "vlm", start: "2025-12", end: "2026-03", papers: ["Movie Genre Prediction", "Hateful Meme Detection"] },
+        { title: "MultiSoc-4D benchmark", theme: "nlp", start: "2026-01", end: null, papers: ["MultiSoc-4D"] },
+        { title: "Quantum blood-cell classification", theme: "med", start: "2026-03", end: "2026-08", papers: ["Hematologic Cell Classification"] },
+        { title: "Leakage-safe medical benchmark", theme: "med", start: "2026-03", end: "2026-07", papers: ["Leakage-Safe Multimodal Medical"] },
+        { title: "Energy-efficient LoRA (FSM-LoRA)", theme: "nlp", start: "2026-04", end: "2026-07", papers: ["FSM-LoRA"] },
+        { title: "XAI readiness audit, Dhaka", theme: "med", start: "2026-06", end: null, papers: ["From Knowledge to Legitimacy"] },
+        { title: "Brain MRI anatomy-aware masking", theme: "med", start: "2026-10", end: null, papers: [] }
+    ],
+
+    /* newest first; the first 3 show on the home page */
     news: [
         ["2026-09", "Paper on edge-native autonomous manipulation with hybrid imitation and reinforcement learning at <b>IEEE AIBThings 2026</b>."],
         ["2026-09", "Posted <i>From Knowledge to Legitimacy</i>, a problem-discovery study of AI implementation readiness in public health surveillance, on arXiv."],
@@ -180,101 +202,276 @@ function copyBib(p) {
 }
 
 /* ============================================================
-   Figure 1: every paper, by theme (rows) and month (columns)
+   Figure 1: a stacked timeline. Each paper is one tile in its
+   month column, coloured by theme. Solid = peer-reviewed,
+   light = preprint, white dot = first author.
    ============================================================ */
-function renderFigure(host, { onTheme, onDot } = {}) {
+function renderFigure(host, { onTheme, onDot, chips = false } = {}) {
     if (!host || !PUBS.length) return;
     const months = [];
-    const [minY, minM] = PUBS.map(p => p.date).sort()[0].split("-").map(Number);
-    const [maxY, maxM] = PUBS.map(p => p.date).sort().at(-1).split("-").map(Number);
+    const sorted = PUBS.map(p => p.date).sort();
+    const [minY, minM] = sorted[0].split("-").map(Number);
+    const [maxY, maxM] = sorted.at(-1).split("-").map(Number);
     for (let y = minY, m = minM; y < maxY || (y === maxY && m <= maxM); m === 12 ? (y++, m = 1) : m++)
         months.push(`${y}-${String(m).padStart(2, "0")}`);
 
-    const rows = Object.keys(SITE.themes);
-    const W = 760, left = 150, right = 16, top = 14, rowH = 64, bottom = 34;
-    const colW = (W - left - right) / months.length;
-    const H = top + rows.length * rowH + bottom;
+    const themes = Object.keys(SITE.themes);
+    const byMonth = months.map(m => PUBS.map((p, i) => ({ p, i })).filter(o => o.p.date === m)
+        .sort((x, y) => themes.indexOf(x.p.theme) - themes.indexOf(y.p.theme) || (y.p.type === "conf") - (x.p.type === "conf")));
+    const maxN = Math.max(...byMonth.map(c => c.length));
+    const busiest = byMonth.findIndex(c => c.length === maxN);
+
+    const narrow = host.clientWidth && host.clientWidth < 560;
+    const W = narrow ? 420 : 760, padX = 6, gapY = narrow ? 5 : 6, top = 34, axis = 46;
+    const colW = (W - padX * 2) / months.length;
+    const tile = Math.min(34, Math.floor(colW - 7));
+    const plotH = maxN * (tile + gapY);
+    const H = top + plotH + axis;
+    const base = top + plotH;
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("class", "fig-svg");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `Scatter of ${PUBS.length} papers by research theme and month`);
-
-    const el = (tag, attrs, text) => {
+    svg.setAttribute("aria-label", `${PUBS.length} papers stacked by month and coloured by research theme`);
+    const el = (tag, attrs, text, parent = svg) => {
         const n = document.createElementNS(NS, tag);
         Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
-        if (text) n.textContent = text;
-        svg.append(n);
+        if (text != null) n.textContent = text;
+        parent.append(n);
         return n;
     };
 
-    rows.forEach((r, i) => {
-        const y = top + i * rowH + rowH / 2;
-        el("line", { x1: left - 8, x2: W - right, y1: y, y2: y, class: "gridline" });
-        const lab = el("text", { x: 0, y: y + 4, class: "row-label", "data-theme": r, tabindex: 0 }, SITE.themes[r].short);
-        lab.addEventListener("click", () => onTheme && onTheme(r));
-        lab.addEventListener("keydown", e => { if (e.key === "Enter") onTheme && onTheme(r); });
-    });
-
-    months.forEach((m, j) => {
-        const x = left + j * colW + colW / 2;
-        const [yy, mm] = m.split("-");
-        if (mm === "01" || j === 0 || mm === "07") el("text", { x, y: H - 10, "text-anchor": "middle", "font-size": 10 }, mm === "01" || j === 0 ? `${new Date(m + "-01T00:00:00").toLocaleString("en", { month: "short" })} ${yy}` : new Date(m + "-01T00:00:00").toLocaleString("en", { month: "short" }));
-        else el("text", { x, y: H - 10, "text-anchor": "middle", "font-size": 9, opacity: .55 }, new Date(m + "-01T00:00:00").toLocaleString("en", { month: "narrow" }));
-    });
+    // faint guide lines every 2 papers
+    for (let k = 2; k <= maxN; k += 2) {
+        const y = base - k * (tile + gapY) + gapY / 2;
+        el("line", { x1: padX, x2: W - padX, y1: y, y2: y, class: "gridline" });
+    }
+    el("line", { x1: padX, x2: W - padX, y1: base + 3, y2: base + 3, class: "baseline" });
 
     const tip = $(".tip") || Object.assign(document.createElement("div"), { className: "tip" });
     if (!tip.isConnected) document.body.append(tip);
 
-    const cells = {};
-    PUBS.forEach((p, i) => {
-        const key = p.theme + p.date;
-        const k = (cells[key] = (cells[key] || 0) + 1) - 1;
-        const r = rows.indexOf(p.theme), j = months.indexOf(p.date);
-        const off = [[0, 0], [0, -16], [0, 16], [-15, -8], [15, 8], [-15, 8], [15, -8]][k] || [0, 0];
-        const cx = left + j * colW + colW / 2 + off[0];
-        const cy = top + r * rowH + rowH / 2 + off[1];
-        const color = `var(--c-${p.theme})`;
-        const c = el("circle", {
-            cx, cy, r: 6.5, class: "dot", tabindex: 0, "data-i": i, "data-theme": p.theme,
-            fill: p.type === "conf" ? color : "var(--paper)", stroke: color, "stroke-width": p.first ? 3.2 : 1.8,
-            "aria-label": p.title
+    let order = 0;
+    months.forEach((m, j) => {
+        const cx = padX + j * colW + colW / 2;
+        const d = new Date(m + "-01T00:00:00");
+        const mon = d.toLocaleString("en", { month: "short" });
+        el("text", { x: cx, y: base + 24, "text-anchor": "middle", class: "m-label" }, mon);
+        if (j === 0 || m.endsWith("-01"))
+            el("text", { x: cx, y: base + 40, "text-anchor": "middle", class: "y-label" }, m.slice(0, 4));
+
+        const col = byMonth[j];
+        if (!col.length) {
+            el("circle", { cx, cy: base - 6, r: 2, class: "empty" });
+            return;
+        }
+        el("text", {
+            x: cx, y: base - col.length * (tile + gapY) - 8, "text-anchor": "middle",
+            class: "count" + (j === busiest ? " peak" : "")
+        }, col.length);
+
+        col.forEach(({ p, i }, k) => {
+            const x = cx - tile / 2, y = base - (k + 1) * (tile + gapY) + gapY;
+            const color = `var(--c-${p.theme})`;
+            const g = el("g", {
+                class: "tile" + (p.type === "conf" ? "" : " pre"), tabindex: 0, role: "link",
+                "data-theme": p.theme, "aria-label": `${p.title} (${p.venue}, ${monthName(p.date)})`,
+                style: `--d:${order++ * 35}ms`
+            });
+            el("rect", {
+                x, y, width: tile, height: tile, rx: tile * .21,
+                fill: p.type === "conf" ? color : `color-mix(in srgb, ${color} 22%, var(--paper-2))`,
+                stroke: color, "stroke-width": p.type === "conf" ? 0 : 1.6
+            }, null, g);
+            if (p.first) el("circle", { cx, cy: y + tile / 2, r: tile * .135, class: "first-dot", fill: p.type === "conf" ? "var(--paper)" : color }, null, g);
+
+            const show = e => {
+                tip.innerHTML = `<small>${SITE.themes[p.theme].short} · ${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small>${esc(p.title)}`;
+                const r = g.getBoundingClientRect();
+                const bx = e && e.clientX !== undefined ? e.clientX : r.right;
+                const by = e && e.clientY !== undefined ? e.clientY : r.top;
+                tip.style.left = Math.max(8, Math.min(bx + 14, innerWidth - 336)) + "px";
+                tip.style.top = (by + 16) + "px";
+                tip.classList.add("show");
+            };
+            g.addEventListener("mousemove", show);
+            g.addEventListener("focus", () => show());
+            g.addEventListener("mouseleave", () => tip.classList.remove("show"));
+            g.addEventListener("blur", () => tip.classList.remove("show"));
+            g.addEventListener("click", () => onDot ? onDot(p, i) : window.open(p.url, "_blank", "noopener"));
+            g.addEventListener("keydown", e => { if (e.key === "Enter") g.dispatchEvent(new Event("click")); });
         });
-        const show = e => {
-            tip.innerHTML = `<small>${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small>${esc(p.title)}`;
-            const b = (e.touches ? e.touches[0] : e);
-            const bx = b && b.clientX !== undefined ? b.clientX : c.getBoundingClientRect().left;
-            const by = b && b.clientY !== undefined ? b.clientY : c.getBoundingClientRect().top;
-            tip.style.left = Math.min(bx + 14, innerWidth - 336) + "px";
-            tip.style.top = (by + 16) + "px";
-            tip.classList.add("show");
-        };
-        c.addEventListener("mousemove", show);
-        c.addEventListener("focus", show);
-        c.addEventListener("mouseleave", () => tip.classList.remove("show"));
-        c.addEventListener("blur", () => tip.classList.remove("show"));
-        c.addEventListener("click", () => onDot ? onDot(p, i) : window.open(p.url, "_blank", "noopener"));
-        c.addEventListener("keydown", e => { if (e.key === "Enter") c.dispatchEvent(new Event("click")); });
     });
 
+    const peakX = padX + busiest * colW + colW / 2;
+    const peakY = base - maxN * (tile + gapY) - 8;
+    const note = el("text", { x: peakX + 16, y: peakY - 2, class: "peak-note" }, "busiest month");
+    if (peakX > W * .7) { note.setAttribute("x", peakX - 16); note.setAttribute("text-anchor", "end"); }
+
     host.innerHTML = "";
+    let api;
+    if (chips) {
+        const bar = document.createElement("div");
+        bar.className = "fig-chips";
+        bar.innerHTML = `<button type="button" data-v="all" aria-pressed="true">All <b>${PUBS.length}</b></button>` +
+            themes.map(t => `<button type="button" data-v="${t}" aria-pressed="false"><i style="background:var(--c-${t})"></i>${SITE.themes[t].short} <b>${PUBS.filter(p => p.theme === t).length}</b></button>`).join("");
+        bar.addEventListener("click", e => {
+            const b = e.target.closest("button"); if (!b) return;
+            const v = b.dataset.v, cur = bar.querySelector('[aria-pressed="true"]').dataset.v;
+            const next = v === cur ? "all" : v;
+            api.highlight(next);
+            onTheme && onTheme(next);
+        });
+        host.append(bar);
+    }
     host.append(svg);
-    return {
+
+    // tiles rise in when the figure scrolls into view
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+        svg.classList.add("pre-anim");
+        const io = new IntersectionObserver(es => es.forEach(en => {
+            if (en.isIntersecting) { svg.classList.add("play"); io.disconnect(); }
+        }), { threshold: .25 });
+        io.observe(svg);
+    }
+
+    api = {
         highlight(theme) {
-            $$(".dot", svg).forEach(d => d.classList.toggle("dim", theme !== "all" && d.dataset.theme !== theme));
-            $$(".row-label", svg).forEach(l => l.classList.toggle("on", l.dataset.theme === theme));
+            $$(".tile", svg).forEach(t => t.classList.toggle("dim", theme !== "all" && t.dataset.theme !== theme));
+            $$(".fig-chips button", host).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === theme));
         }
     };
+    return api;
 }
 
 function legendHTML() {
-    const dot = (fill, sw) => `<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="${fill}" stroke="var(--ink-2)" stroke-width="${sw}"/></svg>`;
+    const sq = (fill, stroke, dot) => `<svg viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>${dot ? `<circle cx="8" cy="8" r="2.6" fill="var(--paper)"/>` : ""}</svg>`;
     return `<div class="legend">
-      <span>${dot("var(--ink-2)", 1.5)} Peer-reviewed</span>
-      <span>${dot("var(--paper)", 1.5)} Preprint</span>
-      <span>${dot("var(--paper)", 3)} First author (thick ring)</span>
-      ${Object.entries(SITE.themes).map(([k, t]) => `<span><i class="swatch" style="background:var(--c-${k})"></i>${t.short}</span>`).join("")}
+      <span>${sq("var(--ink-2)", "var(--ink-2)")} Peer-reviewed</span>
+      <span>${sq("color-mix(in srgb, var(--ink-2) 22%, var(--paper-2))", "var(--ink-2)")} Preprint</span>
+      <span>${sq("var(--ink-2)", "var(--ink-2)", true)} First author</span>
+    </div>`;
+}
+
+/* ============================================================
+   Fig. 1 (home): project timeline. One bar per project from
+   start to finish, paper milestones as diamonds, positions on top.
+   ============================================================ */
+function renderGantt(host) {
+    if (!host) return;
+    const now = new Date();
+    const nowYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const all = [...SITE.positions, ...SITE.timeline];
+    const first = all.map(r => r.start).sort()[0];
+    const [fy, fm] = first.split("-").map(Number);
+    const idx = ym => { const [y, m] = ym.split("-").map(Number); return (y - fy) * 12 + (m - fm); };
+    const total = idx(nowYM) + 3;                       // a little room after "now"
+    const pct = v => (v / total * 100).toFixed(3) + "%";
+    const nowPos = (idx(nowYM) + now.getDate() / 31) / total * 100;
+
+    const tip = $(".tip") || Object.assign(document.createElement("div"), { className: "tip" });
+    if (!tip.isConnected) document.body.append(tip);
+    const showTip = (e, html) => {
+        tip.innerHTML = html;
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX !== undefined && e.type !== "focus" ? e.clientX : r.left + r.width / 2;
+        const y = e.clientY !== undefined && e.type !== "focus" ? e.clientY : r.bottom;
+        tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - 336)) + "px";
+        tip.style.top = (y + 16) + "px";
+        tip.classList.add("show");
+    };
+    const hideTip = () => tip.classList.remove("show");
+    const span = (s, e) => `${monthName(s)} – ${e ? monthName(e) : "present"}`;
+
+    // year ticks
+    let ticks = "";
+    for (let y = fy + (fm > 1 ? 1 : 0); ; y++) {
+        const v = idx(`${y}-01`); if (v > total) break;
+        if (Math.abs(v / total * 100 - nowPos) < 6) continue;   // keep clear of the "Today" label
+        ticks += `<span class="g-year" style="left:${pct(v)}">${y}</span>`;
+    }
+    let grid = "";
+    for (let v = 0; v <= total; v++) {
+        const m = (fm - 1 + v) % 12;
+        if (m % 3 === 0) grid += `<i class="${m === 0 ? "yr" : ""}" style="left:${pct(v)}"></i>`;
+    }
+
+    const bar = (r, k, kind) => {
+        const s = idx(r.start), e = r.end ? idx(r.end) + 1 : idx(nowYM) + now.getDate() / 31;
+        const pubs = (r.papers || []).map(key => ({ key, p: findPub(key) })).filter(o => o.p);
+        const color = kind === "pos" ? "var(--ink-3)" : `var(--c-${r.theme})`;
+        const ms = pubs.map(({ p }) => {
+            const v = idx(p.date) + .5;
+            return `<button type="button" class="g-ms ${p.type === "conf" ? "" : "pre"} ${p.first ? "first" : ""}" style="left:${pct(v)}" data-i="${PUBS.indexOf(p)}" aria-label="${esc(p.title)}"></button>`;
+        }).join("");
+        return `<div class="g-row ${kind}" data-theme="${r.theme || "pos"}" style="--c:${color};--d:${k * 60}ms">
+            <div class="g-label"><span>${r.title}</span><small>${span(r.start, r.end)}</small></div>
+            <div class="g-track">
+              <div class="g-bar ${r.end ? "" : "open"}" style="left:${pct(s)};width:${pct(e - s)}" tabindex="0"
+                   data-tip="${esc(`<small>${kind === "pos" ? "Position" : SITE.themes[r.theme].short} · ${span(r.start, r.end)}</small>${r.title}${pubs.length ? `<br><span class="tip-n">${pubs.length} paper${pubs.length > 1 ? "s" : ""}</span>` : r.end ? "" : `<br><span class="tip-n">in progress</span>`}`)}"></div>
+              ${ms}
+            </div></div>`;
+    };
+
+    const rows = [...SITE.timeline].sort((a, b) => a.start.localeCompare(b.start) || (a.end || "9").localeCompare(b.end || "9"));
+    const themes = Object.keys(SITE.themes).filter(t => rows.some(r => r.theme === t));
+    host.innerHTML = `
+      <div class="fig-chips">
+        <button type="button" data-v="all" aria-pressed="true">All projects <b>${rows.length}</b></button>
+        ${themes.map(t => `<button type="button" data-v="${t}" aria-pressed="false"><i style="background:var(--c-${t})"></i>${SITE.themes[t].short} <b>${rows.filter(r => r.theme === t).length}</b></button>`).join("")}
+      </div>
+      <div class="gantt">
+        <div class="g-head"><div class="g-label"></div><div class="g-track g-axis">${ticks}</div></div>
+        <div class="g-body">
+          <div class="g-grid"><div></div><div class="g-track">${grid}<b class="g-now" style="left:${nowPos.toFixed(2)}%"><em>Today</em></b></div></div>
+          <div class="g-group">Positions</div>
+          ${SITE.positions.map((r, k) => bar(r, k, "pos")).join("")}
+          <div class="g-group">Projects</div>
+          ${rows.map((r, k) => bar(r, k + 3, "proj")).join("")}
+        </div>
+      </div>`;
+
+    $$(".g-bar", host).forEach(b => {
+        const h = e => showTip(e, b.dataset.tip);
+        b.addEventListener("mousemove", h); b.addEventListener("focus", h);
+        b.addEventListener("mouseleave", hideTip); b.addEventListener("blur", hideTip);
+    });
+    $$(".g-ms", host).forEach(m => {
+        const p = PUBS[+m.dataset.i];
+        const h = e => showTip(e, `<small>${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small>${esc(p.title)}`);
+        m.addEventListener("mousemove", h); m.addEventListener("focus", h);
+        m.addEventListener("mouseleave", hideTip); m.addEventListener("blur", hideTip);
+        m.addEventListener("click", () => window.open(p.url, "_blank", "noopener"));
+    });
+
+    const chips = $(".fig-chips", host);
+    chips.addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        const cur = chips.querySelector('[aria-pressed="true"]').dataset.v;
+        const v = b.dataset.v === cur ? "all" : b.dataset.v;
+        $$("button", chips).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v));
+        $$(".g-row.proj", host).forEach(r => r.classList.toggle("dim", v !== "all" && r.dataset.theme !== v));
+    });
+
+    const g = $(".gantt", host);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+        g.classList.add("pre-anim");
+        const io = new IntersectionObserver(es => es.forEach(en => {
+            if (en.isIntersecting) { g.classList.add("play"); io.disconnect(); }
+        }), { threshold: .2 });
+        io.observe(g);
+        setTimeout(() => g.classList.add("play"), 2500);     // fail-safe: never leave the bars hidden
+    }
+}
+
+function ganttLegendHTML() {
+    return `<div class="legend">
+      <span><i class="lg-bar"></i> Project duration</span>
+      <span><i class="lg-bar open"></i> Ongoing</span>
+      <span><i class="lg-ms"></i> Peer-reviewed paper</span>
+      <span><i class="lg-ms pre"></i> Preprint</span>
+      <span><i class="lg-ms first"></i> First author</span>
     </div>`;
 }
 
@@ -290,16 +487,11 @@ const pages = {
           <div><strong>${PUBS.filter(p => p.first).length}</strong>first-author</div>
           <div><strong>${new Set(PUBS.filter(p => p.type === "conf").map(p => p.venue)).size}</strong>conferences</div>`;
 
-        renderFigure($("#fig1"), { onTheme: t => location.href = SITE.themes[t].page });
-        $("#legend1").outerHTML = legendHTML();
+        renderGantt($("#fig1"));
+        $("#legend1").outerHTML = ganttLegendHTML();
 
         const news = $("#news");
-        news.innerHTML = SITE.news.map(([d, t], i) => `<li class="${i >= 5 ? "extra" : ""}"><time datetime="${d}">${monthName(d)}</time><span>${t}</span></li>`).join("");
-        $("#news-more").addEventListener("click", e => {
-            news.classList.toggle("open");
-            e.target.textContent = news.classList.contains("open") ? "Show fewer" : `Show all ${SITE.news.length} updates`;
-        });
-        $("#news-more").textContent = `Show all ${SITE.news.length} updates`;
+        news.innerHTML = SITE.news.slice(0, 3).map(([d, t]) => `<li><time datetime="${d}">${monthName(d)}</time><span>${t}</span></li>`).join("");
 
         $("#selected").innerHTML = SITE.selected.map(s => {
             const p = findPub(s.key);
@@ -364,9 +556,9 @@ const pages = {
             $$("#type-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.type));
         };
 
-        $("#theme-seg").innerHTML = `<button data-v="all">All</button>` + Object.entries(SITE.themes).map(([k, t]) => `<button data-v="${k}">${t.short}</button>`).join("");
+        $("#theme-seg").innerHTML = `<button data-v="all">All</button>` + Object.entries(SITE.themes).map(([k, t]) => `<button data-v="${k}"><i class="sw" style="background:var(--c-${k})"></i>${t.short}</button>`).join("");
         $("#type-seg").innerHTML = [["all", "Any"], ["conf", "Peer-reviewed"], ["pre", "Preprint"], ["first", "First author"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
-        $("#theme-seg").addEventListener("click", e => { if (e.target.dataset.v) { state.theme = e.target.dataset.v; draw(); } });
+        $("#theme-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) e = { target: b }; if (e.target.dataset.v) { state.theme = e.target.dataset.v; draw(); } });
         $("#type-seg").addEventListener("click", e => { if (e.target.dataset.v) { state.type = e.target.dataset.v; draw(); } });
         $("#search").addEventListener("input", e => { state.q = e.target.value; draw(); });
         list.addEventListener("click", e => { const b = e.target.closest("[data-bib]"); if (b) copyBib(PUBS[+b.dataset.bib]); });
@@ -448,7 +640,7 @@ function initChrome() {
     if (location.hash) rises.forEach(r => r.classList.add("in"));
     setTimeout(sweep, 60);
 
-    $$(".s-email").forEach(a => { a.href = "mailto:" + SITE.email; if (!a.textContent.trim()) a.textContent = SITE.email; });
+    $$(".s-email").forEach(a => { a.href = "mailto:" + SITE.email; if (!a.textContent.trim() && !a.classList.contains("icon-link")) a.textContent = SITE.email; });
     Object.entries(SITE.links).forEach(([k, v]) => $$(".s-" + k).forEach(a => { a.href = v; a.target = "_blank"; a.rel = "noopener"; }));
 }
 
