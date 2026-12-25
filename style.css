@@ -70,9 +70,9 @@ img { display: block; max-width: 100% }
     position: sticky;
     top: 0;
     z-index: 40;
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    backdrop-filter: saturate(1.2) blur(8px);
-    -webkit-backdrop-filter: saturate(1.2) blur(8px);
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
     border-bottom: 1px solid var(--rule);
 }
 
@@ -655,3 +655,75 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.02em }
     .sb { grid-template-columns: minmax(0, 1fr); gap: 16px }
     .sb-info { min-height: 0 }
 }
+
+/* ── Depth: layered background and raised surfaces ──────────
+   Static, low-contrast layers: two soft colour glows, a faint
+   paper grain, and a graph-paper grid that fades out below the
+   fold. Panels sit one step above the page with a soft shadow. */
+:root {
+    --glow-warm: rgba(180, 68, 31, .10);
+    --glow-cool: rgba(46, 106, 142, .08);
+    --glow-green: rgba(76, 122, 61, .06);
+    --grid-line: rgba(27, 26, 23, .05);
+    --grain-opacity: .05;
+    --surface-top: #FFFEFA;
+    --surface-bot: #F5F1E8;
+    --surface-edge: rgba(27, 26, 23, .09);
+    --lift: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 1px 2px rgba(60, 40, 20, .05), 0 22px 44px -28px rgba(60, 40, 20, .28);
+    --lift-hover: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 2px 4px rgba(60, 40, 20, .06), 0 28px 50px -26px rgba(60, 40, 20, .38);
+}
+[data-theme="dark"] {
+    --glow-warm: rgba(228, 131, 95, .11);
+    --glow-cool: rgba(106, 168, 208, .08);
+    --glow-green: rgba(141, 190, 120, .05);
+    --grid-line: rgba(237, 232, 220, .04);
+    --grain-opacity: .07;
+    --surface-top: #211F1A;
+    --surface-bot: #1A1915;
+    --surface-edge: rgba(237, 232, 220, .08);
+    --lift: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 1px 2px rgba(0, 0, 0, .3), 0 22px 44px -26px rgba(0, 0, 0, .7);
+    --lift-hover: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 2px 4px rgba(0, 0, 0, .35), 0 28px 52px -24px rgba(0, 0, 0, .8);
+}
+html { background: var(--paper); transition: background-color .3s ease }
+body { background: transparent; position: relative; isolation: isolate }
+body::before {
+    content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+        radial-gradient(60vw 50vh at 8% -5%, var(--glow-warm), transparent 70%),
+        radial-gradient(50vw 55vh at 100% 35%, var(--glow-cool), transparent 70%),
+        radial-gradient(55vw 45vh at 20% 105%, var(--glow-green), transparent 70%);
+}
+body::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 900px; z-index: -1; pointer-events: none;
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(120% 100% at 50% 0%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(120% 100% at 50% 0%, #000 30%, transparent 75%);
+}
+.page::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* raised panels */
+.fig-wrap, .sc-panel, .dg, .pcard, .cards, .sb-keys button, .sc-stats div {
+    border-color: var(--surface-edge);
+}
+.fig-wrap, .sc-panel, .dg, .pcard {
+    background: linear-gradient(180deg, var(--surface-top), var(--surface-bot));
+    box-shadow: var(--lift);
+}
+.pcard:hover { box-shadow: var(--lift-hover) }
+.pcard-media { background: color-mix(in srgb, var(--paper-2) 70%, transparent) }
+.pp-stage { background: color-mix(in srgb, var(--paper) 85%, transparent); border-color: var(--surface-edge); box-shadow: 0 1px 2px rgba(0, 0, 0, .04) inset }
+.pp-node, .dg-node { box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 6px 14px -10px rgba(0, 0, 0, .25) }
+[data-theme="dark"] .pp-node, [data-theme="dark"] .dg-node { box-shadow: 0 6px 14px -10px rgba(0, 0, 0, .6) }
+.sb-keys button, .sc-tabs button:not([aria-selected="true"]), .icon-link, .btn:not(.primary) { background: color-mix(in srgb, var(--paper) 70%, transparent) }
+.btn.primary { box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--accent) 80%, transparent) }
+.sb-hole { fill: var(--surface-top) }
+.sb-seg { stroke: var(--surface-bot) }
+
+/* a soft band behind the footer */
+.colophon { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--paper-2) 80%, transparent)) }
