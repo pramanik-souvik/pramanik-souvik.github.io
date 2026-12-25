@@ -476,6 +476,108 @@ function ganttLegendHTML() {
 }
 
 /* ============================================================
+   Fig. 1 (home): cumulative papers over time, with milestones,
+   plus one bar showing the split across research areas.
+   Redrawn at the real container width so text never shrinks.
+   ============================================================ */
+function renderGrowth(host) {
+    if (!host || !PUBS.length) return;
+    const now = new Date();
+    const nowYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const first = PUBS.map(p => p.date).sort()[0];
+    const months = [];
+    for (let [y, m] = first.split("-").map(Number); ; m === 12 ? (y++, m = 1) : m++) {
+        const ym = `${y}-${String(m).padStart(2, "0")}`; months.push(ym); if (ym >= nowYM) break;
+    }
+    let run = 0;
+    const pts = months.map(ym => { const add = PUBS.filter(p => p.date === ym); run += add.length; return { ym, add, total: run }; });
+    const notes = [
+        { ym: first, text: "First preprint" },
+        { ym: "2026-03", text: "6 papers at IEEE SATC", short: "6 at IEEE SATC" },
+        { ym: "2026-04", text: "First-author IEEE paper" },
+        { ym: "2026-07", text: "Joined SEAL" }
+    ];
+    const themes = Object.keys(SITE.themes);
+    const tip = $(".tip") || Object.assign(document.createElement("div"), { className: "tip" });
+    if (!tip.isConnected) document.body.append(tip);
+
+    host.innerHTML = `<div class="gr-head">
+          <div><strong>${PUBS.length}</strong><span>papers &amp; preprints in ${months.length} months</span></div>
+        </div>
+        <div class="gr-plot"></div>
+        <div class="gr-split" aria-label="Papers by research area">
+          <div class="gr-bar">${themes.map(t => { const n = PUBS.filter(p => p.theme === t).length; return `<i style="flex:${n};background:var(--c-${t})" title="${SITE.themes[t].short}: ${n}"></i>`; }).join("")}</div>
+          <div class="gr-keys">${themes.map(t => `<span><i style="background:var(--c-${t})"></i>${SITE.themes[t].short} <b>${PUBS.filter(p => p.theme === t).length}</b></span>`).join("")}</div>
+        </div>`;
+    const plot = $(".gr-plot", host);
+
+    const draw = animate => {
+        const W = Math.max(280, plot.clientWidth), narrow = W < 560;
+        const H = narrow ? 230 : 290, L = 30, R = narrow ? 14 : 24, T = 18, B = 30;
+        const maxV = Math.ceil(PUBS.length / 10) * 10;
+        const x = i => L + i / (months.length - 1) * (W - L - R);
+        const y = v => T + (1 - v / maxV) * (H - T - B);
+        const step = pts.map((p, i) => `${i ? `H${x(i).toFixed(1)}` : `M${x(0).toFixed(1)}`}V${y(p.total).toFixed(1)}`).join("");
+        const line = `M${x(0)},${y(0)}` + step.slice(step.indexOf("V"));
+        const area = `${line}H${x(months.length - 1)}V${y(0)}H${x(0)}Z`;
+        let g = "";
+        for (let v = 0; v <= maxV; v += 10)
+            g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gr-grid"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" class="gr-ax">${v}</text>`;
+        months.forEach((ym, i) => {
+            const mm = ym.slice(5);
+            if (mm === "01" || i === 0 || (!narrow && (mm === "04" || mm === "07" || mm === "10")))
+                g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="gr-ax${mm === "01" || i === 0 ? " yr" : ""}">${mm === "01" || i === 0 ? monthName(ym) : new Date(ym + "-01T00:00:00").toLocaleString("en", { month: "short" })}</text>`;
+        });
+        const use = narrow ? notes.filter((_, k) => k !== 2) : notes;
+        const marks = use.map(n => {
+            const i = months.indexOf(n.ym), p = pts[i], px = x(i), py = y(p.total);
+            const left = i > 0;
+            const tx = left ? px - 12 : px + 12, ty = py - (left ? 14 : 16);
+            return `<circle cx="${px}" cy="${py}" r="5" class="gr-dot"/>
+                <text x="${tx}" y="${ty}" text-anchor="${left ? "end" : "start"}" class="gr-note">${narrow && n.short ? n.short : n.text}</text>`;
+        }).join("");
+        const last = pts.at(-1);
+        plot.innerHTML = `<svg class="gr-svg${animate ? " pre-anim" : ""}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"
+              aria-label="Cumulative papers over time, reaching ${last.total}">
+            <defs><linearGradient id="grFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+            ${g}
+            <path d="${area}" class="gr-area" fill="url(#grFill)"/>
+            <path d="${line}" class="gr-line" pathLength="1"/>
+            <g class="gr-marks">${marks}
+              <circle cx="${x(months.length - 1)}" cy="${y(last.total)}" r="6" class="gr-end"/>
+            </g>
+            <line class="gr-cross" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/>
+            <rect class="gr-hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>
+          </svg>`;
+        const svg = $("svg", plot), cross = $(".gr-cross", svg);
+        const move = e => {
+            const r = svg.getBoundingClientRect();
+            const i = Math.max(0, Math.min(months.length - 1, Math.round((e.clientX - r.left - L) / (W - L - R) * (months.length - 1))));
+            const p = pts[i];
+            cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.style.opacity = 1;
+            tip.innerHTML = `<small>${monthName(p.ym)}</small>${p.add.length ? `+${p.add.length} paper${p.add.length > 1 ? "s" : ""}` : "No new papers"} · ${p.total} total` +
+                (p.add.length ? `<br><span class="tip-n">${[...new Set(p.add.map(a => a.venue))].join(", ")}</span>` : "");
+            tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - 336)) + "px";
+            tip.style.top = (e.clientY + 16) + "px";
+            tip.classList.add("show");
+        };
+        const hit = $(".gr-hit", svg);
+        hit.addEventListener("mousemove", move);
+        hit.addEventListener("mouseleave", () => { tip.classList.remove("show"); cross.style.opacity = 0; });
+        if (animate) {
+            const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { svg.classList.add("play"); io.disconnect(); } }), { threshold: .3 });
+            io.observe(svg);
+            setTimeout(() => svg.classList.add("play"), 2500);
+        }
+    };
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window;
+    draw(motion);
+    let lastW = plot.clientWidth, t;
+    addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (plot.clientWidth !== lastW) { lastW = plot.clientWidth; draw(false); } }, 150); });
+}
+
+/* ============================================================
    Page renderers
    ============================================================ */
 const pages = {
@@ -487,8 +589,7 @@ const pages = {
           <div><strong>${PUBS.filter(p => p.first).length}</strong>first-author</div>
           <div><strong>${new Set(PUBS.filter(p => p.type === "conf").map(p => p.venue)).size}</strong>conferences</div>`;
 
-        renderGantt($("#fig1"));
-        $("#legend1").outerHTML = ganttLegendHTML();
+        renderGrowth($("#figA"));
 
         const news = $("#news");
         news.innerHTML = SITE.news.slice(0, 3).map(([d, t]) => `<li><time datetime="${d}">${monthName(d)}</time><span>${t}</span></li>`).join("");
