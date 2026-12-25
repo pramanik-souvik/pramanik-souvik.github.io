@@ -23,10 +23,16 @@ It is a static site with no build step, served by GitHub Pages from the `main` b
 | `diagrams.js` | One method diagram per paper, written from each paper's abstract |
 | `style.css` | All styles, light and dark themes |
 | `assets/projects/` | Figures and screenshots taken from the project repositories |
-| `avatar.png` | Profile illustration |
+| `avatar.png`, `avatar.webp` | Profile illustration (WebP served first, PNG fallback) |
+| `assets/social/` | 1200×630 link-preview cards, one per page |
+| `404.html` | Not-found page (GitHub Pages serves it automatically) |
+| `sitemap.xml`, `robots.txt` | For search engines; update `lastmod` in the sitemap after big changes |
+| `favicon.svg`, `apple-touch-icon.png` | Browser and home-screen icons |
 | `souvik_cv.pdf`, `souvik_resume.pdf` | CV and résumé |
 
 To add a paper, add it to `pubs.js` and, optionally, a diagram to `diagrams.js` with a `key` that matches part of its title. To add a project, add an entry to `projects` in `site.js` with either an `img` from `assets/projects/` or a drawn `cover`.
+
+When you change `style.css` or any `.js` file, bump the `?v=` number in the `<link>` and `<script>` tags of every page so browsers fetch the new version.
 
 ## Running locally
 

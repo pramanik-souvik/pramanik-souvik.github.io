@@ -727,3 +727,17 @@ body::after {
 
 /* a soft band behind the footer */
 .colophon { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--paper-2) 80%, transparent)) }
+
+/* section labels are real h2 headings but keep the label look */
+.mlabel .mh { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0; line-height: inherit }
+/* keep the footer below the fold while scripts fill the page (avoids layout shift) */
+main.page { min-height: 100vh }
+.portrait picture { display: block }
+
+/* 404 page */
+.nf-links { list-style: none; margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.nf-links a { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border: 1px solid var(--surface-edge); border-radius: 12px; text-decoration: none; background: linear-gradient(180deg, var(--surface-top), var(--surface-bot)); box-shadow: var(--lift); transition: transform .2s, box-shadow .2s }
+.nf-links a:hover { transform: translateY(-2px); box-shadow: var(--lift-hover); color: inherit }
+.nf-links b { font-weight: 650; color: var(--ink) }
+.nf-links span { font-size: .86rem; color: var(--ink-3) }
+@media (max-width: 700px) { .nf-links { grid-template-columns: minmax(0, 1fr) } }

@@ -684,6 +684,22 @@ const pages = {
     },
 
     publications() {
+        // Structured data so search engines can list each paper (built from pubs.js, so it never goes stale)
+        const ld = document.createElement("script");
+        ld.type = "application/ld+json";
+        ld.textContent = JSON.stringify({
+            "@context": "https://schema.org", "@type": "ItemList", "name": "Publications by Souvik Pramanik",
+            "itemListElement": PUBS.map((p, i) => ({
+                "@type": "ListItem", "position": i + 1,
+                "item": {
+                    "@type": "ScholarlyArticle", "headline": p.title, "name": p.title, "url": p.url,
+                    "datePublished": p.date, "isPartOf": { "@type": p.type === "conf" ? "PublicationEvent" : "Periodical", "name": p.venueFull },
+                    "author": p.bibAuthors.map(a => ({ "@type": "Person", "name": a })),
+                    ...(p.doi ? { "sameAs": "https://doi.org/" + p.doi } : {})
+                }
+            }))
+        });
+        document.head.append(ld);
         const state = { theme: "all", type: "all", q: "" };
         let fig;
         const list = $("#publist");
@@ -770,7 +786,7 @@ const pages = {
             : coverSVG(p.cover, p.theme);
         $("#projects").innerHTML = groups.map((g, gi) => `
           <section class="block rise" id="${g === "Engineering" ? "engineering" : "research-code"}">
-            <div class="mlabel"><span class="num">§${gi + 1}</span>${g}
+            <div class="mlabel"><h2 class="mh"><span class="num">§${gi + 1}</span>${g}</h2>
               <div class="mnote">${g === "Engineering" ? "Things I build to understand how systems work underneath." : "Code behind papers and audits. Each repository has a README with results and how to run it."}</div></div>
             <div><div class="pcards">${SITE.projects.filter(p => p.group === g).map(p => `
               <article class="pcard" style="--c:var(--c-${p.theme})">
