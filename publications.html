@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261226d" />
     <script>
         (function () {
             var d = document.documentElement; d.classList.add("js");
@@ -54,16 +54,16 @@
         </section>
 
         <section class="block">
-            <div class="mlabel"><span class="num">Fig. 1</span>Papers by theme and month</div>
+            <div class="mlabel"><span class="num">Fig. 1</span>Research map
+                <div class="mnote">Every paper, grouped by research area and venue. Click an area to filter the list, or a paper to jump to it.</div></div>
             <figure class="figure">
                 <div class="fig-wrap" id="fig1"></div>
-                <div id="legend1"></div>
             </figure>
         </section>
 
         <section class="block" style="padding-top:20px">
             <div class="mlabel"><span class="num">Index</span>Filter
-                <div class="mnote">[C] peer-reviewed conference paper<br>[P] preprint</div>
+                <div class="mnote">[C] peer-reviewed conference paper<br>[P] preprint<br><br>Click "How it works" on any paper to see a diagram of its method.</div>
             </div>
             <div>
                 <div class="controls">
@@ -73,7 +73,7 @@
                     <div class="seg" id="theme-seg" role="group" aria-label="Filter by theme"></div>
                     <div class="seg" id="type-seg" role="group" aria-label="Filter by type"></div>
                 </div>
-                <p class="count" id="count"></p>
+                <div class="count-row"><p class="count" id="count"></p><button type="button" class="pp-play" id="dg-all" aria-pressed="false">Show all diagrams</button></div>
                 <div id="publist"></div>
             </div>
         </section>
@@ -97,7 +97,8 @@
         </div>
     </footer>
 
-    <script src="pubs.js"></script>
-    <script src="site.js"></script>
+    <script src="pubs.js?v=20261226d"></script>
+    <script src="diagrams.js?v=20261226d"></script>
+    <script src="site.js?v=20261226d"></script>
 </body>
 </html>

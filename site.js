@@ -19,27 +19,9 @@ const SITE = {
         collab: { name: "Collaborative work", short: "Collaborations", page: "research.html#collab" }
     },
 
-    /* Fig. 1 on the home page. start/end are "YYYY-MM"; end null = ongoing.
-       papers: substrings of paper titles in pubs.js, drawn as milestones. */
-    positions: [
-        { title: "Undergraduate researcher, NSU", start: "2024-05", end: "2026-03" },
-        { title: "Research Assistant, QuICK Lab", start: "2026-03", end: "2026-07" },
-        { title: "Research Assistant, SEAL", start: "2026-07", end: null }
-    ],
-    timeline: [
-        { title: "Cardiovascular disease detection", theme: "med", start: "2025-02", end: "2026-02", papers: ["Cardiovascular Disease Detection"] },
-        { title: "Bengali sentiment & emotion", theme: "nlp", start: "2025-03", end: "2026-04", papers: ["Advancing Sentiment Analysis with BERT", "Multi-Class Emotion Detection"] },
-        { title: "Bone fracture: quantum & ViT", theme: "med", start: "2025-07", end: "2026-03", papers: ["Beyond Classical Limitations", "Compact Vision Transformers for BFMRX", "Bone Fracture Detection Using Vision Transformers"] },
-        { title: "Classroom behavior (YOLO)", theme: "vlm", start: "2025-07", end: "2026-04", papers: ["YOLO Variants"] },
-        { title: "Bengali MemeNet", theme: "vlm", start: "2025-09", end: "2026-01", papers: ["Bengali MemeNet"] },
-        { title: "VLMs for genres & hateful memes", theme: "vlm", start: "2025-12", end: "2026-03", papers: ["Movie Genre Prediction", "Hateful Meme Detection"] },
-        { title: "MultiSoc-4D benchmark", theme: "nlp", start: "2026-01", end: null, papers: ["MultiSoc-4D"] },
-        { title: "Quantum blood-cell classification", theme: "med", start: "2026-03", end: "2026-08", papers: ["Hematologic Cell Classification"] },
-        { title: "Leakage-safe medical benchmark", theme: "med", start: "2026-03", end: "2026-07", papers: ["Leakage-Safe Multimodal Medical"] },
-        { title: "Energy-efficient LoRA (FSM-LoRA)", theme: "nlp", start: "2026-04", end: "2026-07", papers: ["FSM-LoRA"] },
-        { title: "XAI readiness audit, Dhaka", theme: "med", start: "2026-06", end: null, papers: ["From Knowledge to Legitimacy"] },
-        { title: "Brain MRI anatomy-aware masking", theme: "med", start: "2026-10", end: null, papers: [] }
-    ],
+
+    /* Research page: one featured method diagram per theme */
+    featured: { nlp: "MultiSoc-4D", vlm: "Bengali MemeNet", med: "Hematologic Cell Classification", collab: "Edge-Native Autonomous Manipulation" },
 
     /* newest first; the first 3 show on the home page */
     news: [
@@ -55,22 +37,72 @@ const SITE = {
         ["2026-02", "Paper on ensemble classifiers for cardiovascular disease detection at <b>ICSADL 2026</b>."]
     ],
 
+    /* §1 on the home page: one tab per paper with an interactive pipeline.
+       pipeline = columns of stages, left to right. A stage connects to every
+       stage in the next column unless it lists `to`. Facts come from the
+       paper abstracts and the project repositories. */
     selected: [
         {
-            key: "MultiSoc", theme: "nlp", label: "arXiv 2026 · first author",
-            blurb: "When an LLM must choose from a fixed label set, the instruction itself can push its answers toward a few classes. A four-task Bengali social media benchmark built to measure that collapse."
+            key: "MultiSoc", short: "MultiSoc-4D", theme: "nlp", label: "arXiv 2026 · first author",
+            blurb: "When an LLM has to pick from a fixed label set, the instruction itself pushes it toward safe fallback labels. MultiSoc-4D is a Bengali social media benchmark built to measure that collapse.",
+            stats: [["58K+", "comments, 6 platforms"], ["79%", "hateful posts missed by LLMs"], ["75%", "sarcastic posts missed"], ["κ ≈ 0", "agreement on sarcasm"]],
+            pipeline: [
+                [{ t: "Collect", s: "58K+ comments", d: "Bengali comments gathered from TikTok, Likee, Facebook, Twitter, YouTube and Instagram." }],
+                [{ t: "Partition", s: "4 splits + shared 20%", d: "The corpus is split into four partitions, one per LLM annotator. A common 20% validation set is labelled by all of them, so their answers can be compared." }],
+                [
+                    { t: "ChatGPT", s: "annotator", d: "Each LLM labels its own partition on four dimensions: news category, sentiment, hate speech and sarcasm." },
+                    { t: "Gemini", s: "annotator", d: "Each LLM labels its own partition on four dimensions: news category, sentiment, hate speech and sarcasm." },
+                    { t: "Claude", s: "annotator", d: "Each LLM labels its own partition on four dimensions: news category, sentiment, hate speech and sarcasm." },
+                    { t: "Grok", s: "annotator", d: "Each LLM labels its own partition on four dimensions: news category, sentiment, hate speech and sarcasm." }
+                ],
+                [{ t: "Diagnose", s: "label collapse", d: "Against a human-calibrated reference, the LLMs lean on fallback labels (Other, Neutral, No). Agreement looks high, but they miss 79% of hateful and 75% of sarcastic comments. Fleiss' κ on sarcasm is about −0.001: an agreement illusion.", hot: true }],
+                [{ t: "Benchmark", s: "40+ LLMs", d: "More than 40 LLMs are trained and evaluated on the labels, showing that the annotation bias carries into the models regardless of architecture." }]
+            ]
         },
         {
-            key: "MemeNet", theme: "vlm", label: "Preprint 2026 · first author",
-            blurb: "Memes carry meaning in the gap between picture and caption, which text-only models miss. BMN combines visual and textual features to classify the sentiment of Bengali memes."
+            key: "MemeNet", short: "Bengali MemeNet", theme: "vlm", label: "Preprint 2026 · first author",
+            blurb: "Memes carry meaning in the gap between picture and caption, which text-only models miss. BMN reads both and fuses them to classify the sentiment of Bengali memes.",
+            stats: [["4,369", "Bengali memes"], ["3", "sentiment classes"], ["31%", "code-mixed captions"], ["2", "fused modalities"]],
+            pipeline: [
+                [{ id: "in", t: "Meme", s: "image + caption", d: "A meme image and its caption. Captions mix Bangla, English and romanized Bangla." }],
+                [
+                    { id: "img", t: "ResNet18", s: "image encoder", to: ["pool"], d: "An ImageNet-pretrained ResNet18 extracts visual features from the meme picture." },
+                    { id: "txt", t: "BanglaBERT", s: "frozen text encoder", to: ["rnn"], d: "A frozen transformer (BanglaBERT or BERT) encodes the caption into contextual token embeddings." }
+                ],
+                [
+                    { id: "pool", t: "Avg + max pool", s: "→ 128-d", d: "Average- and max-pooled image features are concatenated and projected to a 128-dimensional vector." },
+                    { id: "rnn", t: "BiLSTM → BiGRU", s: "→ 128-d", d: "Recurrent layers on top of the text encoder, mean-pooled and projected to a 128-dimensional vector." }
+                ],
+                [{ t: "Fusion", s: "concat 256-d", d: "The image and text vectors are concatenated, so the classifier sees both at once.", hot: true }],
+                [{ t: "Classifier", s: "2 layers", d: "Two fully connected layers with LayerNorm and dropout, trained with class-weighted focal loss and a class-balanced sampler to cope with the rare neutral class." }],
+                [{ t: "Sentiment", s: "pos · neu · neg", d: "The predicted sentiment: positive, neutral or negative." }]
+            ]
         },
         {
-            key: "YOLO Variants", theme: "vlm", label: "IEEE QPAIN 2026 · first author",
-            blurb: "YOLOv9m, YOLOv10m, YOLO11m and YOLOv12m compared on five classroom behaviors, plus an improved YOLOv12m."
+            key: "YOLO Variants", short: "Classroom YOLO", theme: "vlm", label: "IEEE QPAIN 2026 · first author",
+            blurb: "Small, subtle and often hidden actions make classroom behavior hard to detect. Four YOLO models are compared, and the strongest, YOLOv12m, is improved further.",
+            stats: [["0.916", "test mAP50"], ["0.881", "precision"], ["0.861", "recall"], ["4", "YOLO variants compared"]],
+            pipeline: [
+                [{ t: "Classroom frame", s: "camera image", d: "A frame from a classroom camera, where several students may be small or partly hidden." }],
+                [{ t: "Augmentation", s: "advanced", d: "Advanced data augmentation makes the model more robust to scale, lighting and occlusion." }],
+                [{ t: "YOLOv12m", s: "backbone + attention", d: "Chosen after comparing YOLOv9m, YOLOv10m, YOLO11m and YOLOv12m. Attention modules help it focus on small, occluded actions.", hot: true }],
+                [{ t: "Multi-scale", s: "feature aggregation", d: "Features from several scales are combined, so both near and far students are detected. The ablation study confirms this helps." }],
+                [{ t: "Detection head", s: "tuned", d: "Bounding boxes and class scores, with hyperparameters tuned systematically." }],
+                [{ t: "5 behaviors", s: "per student", d: "Raising hands, using phones, bowing heads, bending and turning heads." }]
+            ]
         },
         {
-            key: "Hematologic", theme: "med", label: "MMAR 2026",
-            blurb: "A ResNet18 backbone with adjoint-differentiable variational quantum circuit heads for fine-grained blood cell classification on small medical datasets."
+            key: "Hematologic", short: "Quantum blood cells", theme: "med", label: "MMAR 2026",
+            blurb: "Blood cancer cells differ in subtle ways, and the data is small and unbalanced. A classical ResNet18 hands its features to a variational quantum circuit for 16-way classification.",
+            stats: [["85%", "test accuracy (vs 79%)"], ["0.83", "macro-F1 (vs 0.77)"], ["16", "cell types"], ["10", "simulated qubits"]],
+            pipeline: [
+                [{ t: "Cell image", s: "microscopy", d: "A stained blood-cell microscopy image, one of 16 cell types." }],
+                [{ t: "ResNet18", s: "classical backbone", d: "ImageNet-pretrained ResNet18 with early layers frozen. Its features are normalised and projected down to 10 values, one per qubit." }],
+                [{ t: "Angle embedding", s: "RY on 10 qubits", q: true, d: "Each of the 10 values sets the rotation angle of one qubit, loading the image features into a quantum state." }],
+                [{ t: "Entangling layers", s: "variational ×4", q: true, hot: true, d: "Trainable layers of rotations and entangling gates, simulated with PennyLane and trained end-to-end using adjoint differentiation." }],
+                [{ t: "Measure", s: "Z + ZZ → 55", q: true, d: "Single-qubit Z and pairwise ZZ expectation values give 55 features for the classifier." }],
+                [{ t: "16 cell types", s: "classifier", d: "A small MLP predicts the cell type. The quantum head helps most on precursor cells (MYB, LYA, ERY)." }]
+            ]
         }
     ],
 
@@ -78,52 +110,52 @@ const SITE = {
         {
             group: "Research code", title: "Anatomy-informed masking for brain tumor MRI", year: "2026", theme: "med",
             desc: "A five-seed, leakage-checked audit of anatomy-aware SimMIM pretraining for Swin-Tiny, with paired and equivalence tests. It shows how a single-run ablation can overstate a gain that does not hold across seeds.",
-            tags: ["PyTorch", "Swin", "SimMIM", "statistics"], url: "https://github.com/pramanik-souvik/Anatomy-Informed-Masking-Brain-Tumor-Classification"
+            tags: ["PyTorch", "Swin", "SimMIM", "statistics"], url: "https://github.com/pramanik-souvik/Anatomy-Informed-Masking-Brain-Tumor-Classification", img: "assets/projects/brain-mri-pipeline.jpg", fit: "contain", alt: "Pipeline figure: data de-duplication, SimMIM pretraining, fine-tuning and audit stages"
         },
         {
             group: "Research code", title: "Readiness audit of explainable AI in Dhaka", year: "2026", theme: "med",
             desc: "18 readiness indicators applied to an explainable AI model for occupational lung-disease surveillance. Pooled AUC of 0.90 falls to 0.56 within occupations and 0.49 on unseen ones; 5 of 18 criteria are met.",
-            tags: ["scikit-learn", "XAI", "public health"], url: "https://github.com/pramanik-souvik/xai-readiness-audit-dhaka"
+            tags: ["scikit-learn", "XAI", "public health"], url: "https://github.com/pramanik-souvik/xai-readiness-audit-dhaka", img: "assets/projects/xai-scorecard.jpg", fit: "top", alt: "Readiness scorecard with indicators marked met, partial or not met"
         },
         {
             group: "Research code", title: "Hateful meme detection with VLMs", year: "2026", theme: "vlm",
             desc: "Fine-tuned CLIP, BLIP, FLAVA, SigLIP and ViLT against late-fusion baselines and a small from-scratch VLM, with the energy and emissions of every run logged.",
-            tags: ["CLIP", "BLIP", "ViLT", "CodeCarbon"], url: "https://github.com/pramanik-souvik/multimodal-facebook-hateful-meme-detection"
+            tags: ["CLIP", "BLIP", "ViLT", "CodeCarbon"], url: "https://github.com/pramanik-souvik/multimodal-facebook-hateful-meme-detection", cover: "memes"
         },
         {
             group: "Research code", title: "Classroom behavior detection with YOLO", year: "2026", theme: "vlm",
             desc: "Training and evaluation notebooks for four YOLO generations on five student behaviors, the code behind the QPAIN 2026 paper.",
-            tags: ["Ultralytics", "YOLOv12", "detection"], url: "https://github.com/pramanik-souvik/classroom-behavior-detection-yolo"
+            tags: ["Ultralytics", "YOLOv12", "detection"], url: "https://github.com/pramanik-souvik/classroom-behavior-detection-yolo", cover: "yolo"
         },
         {
             group: "Research code", title: "Quantum transfer learning for bone fractures", year: "2025", theme: "med",
             desc: "Ten CNN backbones paired with a PennyLane variational quantum circuit head for ten-class fracture X-ray classification.",
-            tags: ["PennyLane", "PyTorch", "QML"], url: "https://github.com/pramanik-souvik/bone-fracture-detection-using-quantum-machine-learning"
+            tags: ["PennyLane", "PyTorch", "QML"], url: "https://github.com/pramanik-souvik/bone-fracture-detection-using-quantum-machine-learning", img: "assets/projects/bone-fracture-samples.jpg", fit: "cover", alt: "Sample fracture X-rays from the dataset"
         },
         {
             group: "Research code", title: "Bengali sentiment benchmarks", year: "2025", theme: "nlp",
             desc: "SentNoB, Bengali drama comments and movie reviews: TF-IDF baselines against fine-tuned BanglaBERT, XLM-RoBERTa and prompted LLMs.",
-            tags: ["BanglaBERT", "XLM-R", "LLMs"], url: "https://github.com/pramanik-souvik/SentNob-Bengali-Sentiment-Analysis"
+            tags: ["BanglaBERT", "XLM-R", "LLMs"], url: "https://github.com/pramanik-souvik/SentNob-Bengali-Sentiment-Analysis", cover: "sentiment"
         },
         {
             group: "Engineering", title: "Multi-threaded HTTP server", year: "2025", theme: "collab",
             desc: "A static file server written from raw POSIX sockets in C++17, with a custom thread pool and path-traversal protection.",
-            tags: ["C++17", "sockets", "concurrency"], url: "https://github.com/pramanik-souvik/simple-http-server"
+            tags: ["C++17", "sockets", "concurrency"], url: "https://github.com/pramanik-souvik/simple-http-server", cover: "http"
         },
         {
             group: "Engineering", title: "mini-malloc", year: "2025", theme: "collab",
             desc: "malloc, free, calloc and realloc on top of sbrk with a first-fit block list, written to understand what an allocator actually does.",
-            tags: ["C", "memory", "systems"], url: "https://github.com/pramanik-souvik/mini-malloc"
+            tags: ["C", "memory", "systems"], url: "https://github.com/pramanik-souvik/mini-malloc", cover: "malloc"
         },
         {
             group: "Engineering", title: "Glass Mac Suite", year: "2026", theme: "collab",
             desc: "Three small macOS apps: a notch hub, a keyboard launcher and a desktop launcher with focus modes.",
-            tags: ["Swift", "AppKit", "macOS"], url: "https://github.com/pramanik-souvik/glass-mac-suite"
+            tags: ["Swift", "AppKit", "macOS"], url: "https://github.com/pramanik-souvik/glass-mac-suite", img: "assets/projects/glass-mac-suite.jpg", fit: "cover", alt: "Core launcher: a circular desktop launcher with a clock and app icons"
         },
         {
             group: "Engineering", title: "README generator", year: "2025", theme: "collab",
             desc: "A browser tool for writing GitHub READMEs with live Markdown preview, badges and a license picker.",
-            tags: ["JavaScript", "web"], url: "https://github.com/pramanik-souvik/readme-generator"
+            tags: ["JavaScript", "web"], url: "https://github.com/pramanik-souvik/readme-generator", img: "assets/projects/readme-generator.jpg", fit: "top", alt: "README generator interface with form and live preview"
         }
     ],
 
@@ -202,277 +234,104 @@ function copyBib(p) {
 }
 
 /* ============================================================
-   Figure 1: a stacked timeline. Each paper is one tile in its
-   month column, coloured by theme. Solid = peer-reviewed,
-   light = preprint, white dot = first author.
+   Fig. 1 (Publications): research map. Three rings: research
+   areas, venues inside each area, and one slice per paper.
+   Hover for details; click an area to filter, a paper to jump to it.
    ============================================================ */
-function renderFigure(host, { onTheme, onDot, chips = false } = {}) {
+function renderSunburst(host, { onTheme, onDot } = {}) {
     if (!host || !PUBS.length) return;
-    const months = [];
-    const sorted = PUBS.map(p => p.date).sort();
-    const [minY, minM] = sorted[0].split("-").map(Number);
-    const [maxY, maxM] = sorted.at(-1).split("-").map(Number);
-    for (let y = minY, m = minM; y < maxY || (y === maxY && m <= maxM); m === 12 ? (y++, m = 1) : m++)
-        months.push(`${y}-${String(m).padStart(2, "0")}`);
-
     const themes = Object.keys(SITE.themes);
-    const byMonth = months.map(m => PUBS.map((p, i) => ({ p, i })).filter(o => o.p.date === m)
-        .sort((x, y) => themes.indexOf(x.p.theme) - themes.indexOf(y.p.theme) || (y.p.type === "conf") - (x.p.type === "conf")));
-    const maxN = Math.max(...byMonth.map(c => c.length));
-    const busiest = byMonth.findIndex(c => c.length === maxN);
-
-    const narrow = host.clientWidth && host.clientWidth < 560;
-    const W = narrow ? 420 : 760, padX = 6, gapY = narrow ? 5 : 6, top = 34, axis = 46;
-    const colW = (W - padX * 2) / months.length;
-    const tile = Math.min(34, Math.floor(colW - 7));
-    const plotH = maxN * (tile + gapY);
-    const H = top + plotH + axis;
-    const base = top + plotH;
-    const NS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("class", "fig-svg");
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `${PUBS.length} papers stacked by month and coloured by research theme`);
-    const el = (tag, attrs, text, parent = svg) => {
-        const n = document.createElementNS(NS, tag);
-        Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
-        if (text != null) n.textContent = text;
-        parent.append(n);
-        return n;
+    const venueOf = p => p.type === "pre" ? "Preprints" : p.venue.replace(/^IEEE /, "").replace(/ 20\d\d$/, "");
+    const C = 260, R = [[64, 118], [122, 168], [172, 236]];
+    const gap = 0.022, total = PUBS.length, sweep = Math.PI * 2 - gap * themes.length;
+    const per = sweep / total;
+    const pt = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)];
+    const arc = (r0, r1, a0, a1) => {
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0);
+        return `M${x0},${y0}A${r1},${r1} 0 ${large} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${large} 0 ${x3},${y3}Z`;
+    };
+    const midText = (r, a0, a1, txt, cls) => {
+        const m = (a0 + a1) / 2, [x, y] = pt(r, m);
+        let deg = m * 180 / Math.PI;                   // radial text, kept upright
+        let rot = deg - 90; if (deg > 180) rot += 180;
+        return `<text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" text-anchor="middle" dominant-baseline="central" class="${cls}">${txt}</text>`;
     };
 
-    // faint guide lines every 2 papers
-    for (let k = 2; k <= maxN; k += 2) {
-        const y = base - k * (tile + gapY) + gapY / 2;
-        el("line", { x1: padX, x2: W - padX, y1: y, y2: y, class: "gridline" });
-    }
-    el("line", { x1: padX, x2: W - padX, y1: base + 3, y2: base + 3, class: "baseline" });
-
-    const tip = $(".tip") || Object.assign(document.createElement("div"), { className: "tip" });
-    if (!tip.isConnected) document.body.append(tip);
-
-    let order = 0;
-    months.forEach((m, j) => {
-        const cx = padX + j * colW + colW / 2;
-        const d = new Date(m + "-01T00:00:00");
-        const mon = d.toLocaleString("en", { month: "short" });
-        el("text", { x: cx, y: base + 24, "text-anchor": "middle", class: "m-label" }, mon);
-        if (j === 0 || m.endsWith("-01"))
-            el("text", { x: cx, y: base + 40, "text-anchor": "middle", class: "y-label" }, m.slice(0, 4));
-
-        const col = byMonth[j];
-        if (!col.length) {
-            el("circle", { cx, cy: base - 6, r: 2, class: "empty" });
-            return;
-        }
-        el("text", {
-            x: cx, y: base - col.length * (tile + gapY) - 8, "text-anchor": "middle",
-            class: "count" + (j === busiest ? " peak" : "")
-        }, col.length);
-
-        col.forEach(({ p, i }, k) => {
-            const x = cx - tile / 2, y = base - (k + 1) * (tile + gapY) + gapY;
-            const color = `var(--c-${p.theme})`;
-            const g = el("g", {
-                class: "tile" + (p.type === "conf" ? "" : " pre"), tabindex: 0, role: "link",
-                "data-theme": p.theme, "aria-label": `${p.title} (${p.venue}, ${monthName(p.date)})`,
-                style: `--d:${order++ * 35}ms`
+    let a = 0, k = 0, rings = "", labels = "";
+    themes.forEach(t => {
+        const list = PUBS.map((p, i) => ({ p, i })).filter(o => o.p.theme === t);
+        if (!list.length) return;
+        const venues = [...new Set(list.map(o => venueOf(o.p)))]
+            .map(v => ({ v, items: list.filter(o => venueOf(o.p) === v).sort((x, y) => x.p.date.localeCompare(y.p.date)) }))
+            .sort((x, y) => y.items.length - x.items.length || x.v.localeCompare(y.v));
+        const a0 = a, a1 = a + list.length * per;
+        rings += `<path d="${arc(R[0][0], R[0][1], a0, a1)}" class="sb-seg sb-theme" data-theme="${t}" style="--c:var(--c-${t});--k:${k++}" tabindex="0"
+            data-tip="${esc(`<small>Research area</small><b>${SITE.themes[t].name}</b><span>${list.length} papers · ${list.filter(o => o.p.type === "conf").length} peer-reviewed · ${list.filter(o => o.p.first).length} first-author</span>`)}"/>`;
+        { const [x, y] = pt((R[0][0] + R[0][1]) / 2, (a0 + a1) / 2); labels += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" class="sb-tlabel" data-theme="${t}">${list.length}</text>`; }
+        let va = a0;
+        venues.forEach(({ v, items }) => {
+            const vb = va + items.length * per;
+            rings += `<path d="${arc(R[1][0], R[1][1], va, vb)}" class="sb-seg sb-venue" data-theme="${t}" style="--c:var(--c-${t});--k:${k++}" tabindex="0"
+                data-tip="${esc(`<small>${SITE.themes[t].short}</small><b>${v}</b><span>${items.length} paper${items.length > 1 ? "s" : ""}</span>`)}"/>`;
+            if (vb - va > 0.2) labels += midText((R[1][0] + R[1][1]) / 2, va, vb, v.length > 10 ? v.slice(0, 9) + "…" : v, "sb-vlabel");
+            items.forEach(({ p, i }, j) => {
+                const pa = va + j * per, pb = pa + per;
+                rings += `<path d="${arc(R[2][0], R[2][1], pa + .004, pb - .004)}" class="sb-seg sb-paper${p.type === "conf" ? "" : " pre"}" data-theme="${t}" data-i="${i}" style="--c:var(--c-${t});--k:${k++}" tabindex="0" role="link" aria-label="${esc(p.title)}"
+                    data-tip="${esc(`<small>${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small><b>${p.title}</b><span>Click to jump to this paper</span>`)}"/>`;
+                if (p.first) { const [x, y] = pt(R[2][1] + 9, (pa + pb) / 2); rings += `<circle cx="${x}" cy="${y}" r="4" class="sb-first" data-theme="${t}"/>`; }
             });
-            el("rect", {
-                x, y, width: tile, height: tile, rx: tile * .21,
-                fill: p.type === "conf" ? color : `color-mix(in srgb, ${color} 22%, var(--paper-2))`,
-                stroke: color, "stroke-width": p.type === "conf" ? 0 : 1.6
-            }, null, g);
-            if (p.first) el("circle", { cx, cy: y + tile / 2, r: tile * .135, class: "first-dot", fill: p.type === "conf" ? "var(--paper)" : color }, null, g);
-
-            const show = e => {
-                tip.innerHTML = `<small>${SITE.themes[p.theme].short} · ${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small>${esc(p.title)}`;
-                const r = g.getBoundingClientRect();
-                const bx = e && e.clientX !== undefined ? e.clientX : r.right;
-                const by = e && e.clientY !== undefined ? e.clientY : r.top;
-                tip.style.left = Math.max(8, Math.min(bx + 14, innerWidth - 336)) + "px";
-                tip.style.top = (by + 16) + "px";
-                tip.classList.add("show");
-            };
-            g.addEventListener("mousemove", show);
-            g.addEventListener("focus", () => show());
-            g.addEventListener("mouseleave", () => tip.classList.remove("show"));
-            g.addEventListener("blur", () => tip.classList.remove("show"));
-            g.addEventListener("click", () => onDot ? onDot(p, i) : window.open(p.url, "_blank", "noopener"));
-            g.addEventListener("keydown", e => { if (e.key === "Enter") g.dispatchEvent(new Event("click")); });
+            va = vb;
         });
+        a = a1 + gap;
     });
 
-    const peakX = padX + busiest * colW + colW / 2;
-    const peakY = base - maxN * (tile + gapY) - 8;
-    const note = el("text", { x: peakX + 16, y: peakY - 2, class: "peak-note" }, "busiest month");
-    if (peakX > W * .7) { note.setAttribute("x", peakX - 16); note.setAttribute("text-anchor", "end"); }
+    const conf = PUBS.filter(p => p.type === "conf").length;
+    host.innerHTML = `<div class="sb">
+        <svg class="sb-svg" viewBox="0 0 520 520" role="img" aria-label="Research map: ${total} papers by area, venue and paper">
+          ${rings}${labels}
+          <g class="sb-center"><circle cx="${C}" cy="${C}" r="58" class="sb-hole"/>
+            <text x="${C}" y="${C - 6}" text-anchor="middle" class="sb-big">${total}</text>
+            <text x="${C}" y="${C + 18}" text-anchor="middle" class="sb-small">papers</text></g>
+        </svg>
+        <div class="sb-side">
+          <div class="sb-info" aria-live="polite"></div>
+          <ul class="sb-keys">${themes.map(t => `<li><button type="button" data-theme="${t}"><i style="background:var(--c-${t})"></i>${SITE.themes[t].short}<b>${PUBS.filter(p => p.theme === t).length}</b></button></li>`).join("")}</ul>
+          <div class="sb-legend"><span><i class="solid"></i>Peer-reviewed</span><span><i class="light"></i>Preprint</span><span><i class="dot"></i>First author</span></div>
+        </div></div>`;
 
-    host.innerHTML = "";
-    let api;
-    if (chips) {
-        const bar = document.createElement("div");
-        bar.className = "fig-chips";
-        bar.innerHTML = `<button type="button" data-v="all" aria-pressed="true">All <b>${PUBS.length}</b></button>` +
-            themes.map(t => `<button type="button" data-v="${t}" aria-pressed="false"><i style="background:var(--c-${t})"></i>${SITE.themes[t].short} <b>${PUBS.filter(p => p.theme === t).length}</b></button>`).join("");
-        bar.addEventListener("click", e => {
-            const b = e.target.closest("button"); if (!b) return;
-            const v = b.dataset.v, cur = bar.querySelector('[aria-pressed="true"]').dataset.v;
-            const next = v === cur ? "all" : v;
-            api.highlight(next);
-            onTheme && onTheme(next);
-        });
-        host.append(bar);
-    }
-    host.append(svg);
+    const info = $(".sb-info", host);
+    const idle = () => info.innerHTML = `<small>Research map</small><b>${total} papers, ${conf} peer-reviewed</b><span>Inner ring: research areas. Middle: venues. Outer: one slice per paper. Hover to explore, click an area to filter the list.</span>`;
+    idle();
+    let current = "all";
+    $$(".sb-seg", host).forEach(seg => {
+        const show = () => { info.innerHTML = seg.dataset.tip; host.querySelector(".sb").classList.add("hovering"); seg.classList.add("hot"); };
+        const hide = () => { idle(); host.querySelector(".sb").classList.remove("hovering"); seg.classList.remove("hot"); };
+        seg.addEventListener("mouseenter", show); seg.addEventListener("focus", show);
+        seg.addEventListener("mouseleave", hide); seg.addEventListener("blur", hide);
+        const act = () => {
+            if (seg.dataset.i !== undefined) onDot ? onDot(PUBS[+seg.dataset.i], +seg.dataset.i) : window.open(PUBS[+seg.dataset.i].url, "_blank", "noopener");
+            else onTheme && onTheme(seg.dataset.theme);
+        };
+        seg.addEventListener("click", act);
+        seg.addEventListener("keydown", e => { if (e.key === "Enter") act(); });
+    });
+    $$(".sb-keys button", host).forEach(b => b.addEventListener("click", () => onTheme && onTheme(b.dataset.theme)));
 
-    // tiles rise in when the figure scrolls into view
+    const svg = $(".sb-svg", host);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
         svg.classList.add("pre-anim");
-        const io = new IntersectionObserver(es => es.forEach(en => {
-            if (en.isIntersecting) { svg.classList.add("play"); io.disconnect(); }
-        }), { threshold: .25 });
+        const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { svg.classList.add("play"); io.disconnect(); } }), { threshold: .2 });
         io.observe(svg);
+        setTimeout(() => svg.classList.add("play"), 2500);
     }
-
-    api = {
+    return {
         highlight(theme) {
-            $$(".tile", svg).forEach(t => t.classList.toggle("dim", theme !== "all" && t.dataset.theme !== theme));
-            $$(".fig-chips button", host).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === theme));
+            current = theme;
+            $$("[data-theme]", svg).forEach(el => el.classList.toggle("dim", theme !== "all" && el.dataset.theme !== theme));
+            $$(".sb-keys button", host).forEach(b => b.setAttribute("aria-pressed", b.dataset.theme === theme));
         }
     };
-    return api;
-}
-
-function legendHTML() {
-    const sq = (fill, stroke, dot) => `<svg viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>${dot ? `<circle cx="8" cy="8" r="2.6" fill="var(--paper)"/>` : ""}</svg>`;
-    return `<div class="legend">
-      <span>${sq("var(--ink-2)", "var(--ink-2)")} Peer-reviewed</span>
-      <span>${sq("color-mix(in srgb, var(--ink-2) 22%, var(--paper-2))", "var(--ink-2)")} Preprint</span>
-      <span>${sq("var(--ink-2)", "var(--ink-2)", true)} First author</span>
-    </div>`;
-}
-
-/* ============================================================
-   Fig. 1 (home): project timeline. One bar per project from
-   start to finish, paper milestones as diamonds, positions on top.
-   ============================================================ */
-function renderGantt(host) {
-    if (!host) return;
-    const now = new Date();
-    const nowYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const all = [...SITE.positions, ...SITE.timeline];
-    const first = all.map(r => r.start).sort()[0];
-    const [fy, fm] = first.split("-").map(Number);
-    const idx = ym => { const [y, m] = ym.split("-").map(Number); return (y - fy) * 12 + (m - fm); };
-    const total = idx(nowYM) + 3;                       // a little room after "now"
-    const pct = v => (v / total * 100).toFixed(3) + "%";
-    const nowPos = (idx(nowYM) + now.getDate() / 31) / total * 100;
-
-    const tip = $(".tip") || Object.assign(document.createElement("div"), { className: "tip" });
-    if (!tip.isConnected) document.body.append(tip);
-    const showTip = (e, html) => {
-        tip.innerHTML = html;
-        const r = e.currentTarget.getBoundingClientRect();
-        const x = e.clientX !== undefined && e.type !== "focus" ? e.clientX : r.left + r.width / 2;
-        const y = e.clientY !== undefined && e.type !== "focus" ? e.clientY : r.bottom;
-        tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - 336)) + "px";
-        tip.style.top = (y + 16) + "px";
-        tip.classList.add("show");
-    };
-    const hideTip = () => tip.classList.remove("show");
-    const span = (s, e) => `${monthName(s)} – ${e ? monthName(e) : "present"}`;
-
-    // year ticks
-    let ticks = "";
-    for (let y = fy + (fm > 1 ? 1 : 0); ; y++) {
-        const v = idx(`${y}-01`); if (v > total) break;
-        if (Math.abs(v / total * 100 - nowPos) < 6) continue;   // keep clear of the "Today" label
-        ticks += `<span class="g-year" style="left:${pct(v)}">${y}</span>`;
-    }
-    let grid = "";
-    for (let v = 0; v <= total; v++) {
-        const m = (fm - 1 + v) % 12;
-        if (m % 3 === 0) grid += `<i class="${m === 0 ? "yr" : ""}" style="left:${pct(v)}"></i>`;
-    }
-
-    const bar = (r, k, kind) => {
-        const s = idx(r.start), e = r.end ? idx(r.end) + 1 : idx(nowYM) + now.getDate() / 31;
-        const pubs = (r.papers || []).map(key => ({ key, p: findPub(key) })).filter(o => o.p);
-        const color = kind === "pos" ? "var(--ink-3)" : `var(--c-${r.theme})`;
-        const ms = pubs.map(({ p }) => {
-            const v = idx(p.date) + .5;
-            return `<button type="button" class="g-ms ${p.type === "conf" ? "" : "pre"} ${p.first ? "first" : ""}" style="left:${pct(v)}" data-i="${PUBS.indexOf(p)}" aria-label="${esc(p.title)}"></button>`;
-        }).join("");
-        return `<div class="g-row ${kind}" data-theme="${r.theme || "pos"}" style="--c:${color};--d:${k * 60}ms">
-            <div class="g-label"><span>${r.title}</span><small>${span(r.start, r.end)}</small></div>
-            <div class="g-track">
-              <div class="g-bar ${r.end ? "" : "open"}" style="left:${pct(s)};width:${pct(e - s)}" tabindex="0"
-                   data-tip="${esc(`<small>${kind === "pos" ? "Position" : SITE.themes[r.theme].short} · ${span(r.start, r.end)}</small>${r.title}${pubs.length ? `<br><span class="tip-n">${pubs.length} paper${pubs.length > 1 ? "s" : ""}</span>` : r.end ? "" : `<br><span class="tip-n">in progress</span>`}`)}"></div>
-              ${ms}
-            </div></div>`;
-    };
-
-    const rows = [...SITE.timeline].sort((a, b) => a.start.localeCompare(b.start) || (a.end || "9").localeCompare(b.end || "9"));
-    const themes = Object.keys(SITE.themes).filter(t => rows.some(r => r.theme === t));
-    host.innerHTML = `
-      <div class="fig-chips">
-        <button type="button" data-v="all" aria-pressed="true">All projects <b>${rows.length}</b></button>
-        ${themes.map(t => `<button type="button" data-v="${t}" aria-pressed="false"><i style="background:var(--c-${t})"></i>${SITE.themes[t].short} <b>${rows.filter(r => r.theme === t).length}</b></button>`).join("")}
-      </div>
-      <div class="gantt">
-        <div class="g-head"><div class="g-label"></div><div class="g-track g-axis">${ticks}</div></div>
-        <div class="g-body">
-          <div class="g-grid"><div></div><div class="g-track">${grid}<b class="g-now" style="left:${nowPos.toFixed(2)}%"><em>Today</em></b></div></div>
-          <div class="g-group">Positions</div>
-          ${SITE.positions.map((r, k) => bar(r, k, "pos")).join("")}
-          <div class="g-group">Projects</div>
-          ${rows.map((r, k) => bar(r, k + 3, "proj")).join("")}
-        </div>
-      </div>`;
-
-    $$(".g-bar", host).forEach(b => {
-        const h = e => showTip(e, b.dataset.tip);
-        b.addEventListener("mousemove", h); b.addEventListener("focus", h);
-        b.addEventListener("mouseleave", hideTip); b.addEventListener("blur", hideTip);
-    });
-    $$(".g-ms", host).forEach(m => {
-        const p = PUBS[+m.dataset.i];
-        const h = e => showTip(e, `<small>${p.venue} · ${monthName(p.date)}${p.first ? " · first author" : ""}</small>${esc(p.title)}`);
-        m.addEventListener("mousemove", h); m.addEventListener("focus", h);
-        m.addEventListener("mouseleave", hideTip); m.addEventListener("blur", hideTip);
-        m.addEventListener("click", () => window.open(p.url, "_blank", "noopener"));
-    });
-
-    const chips = $(".fig-chips", host);
-    chips.addEventListener("click", e => {
-        const b = e.target.closest("button"); if (!b) return;
-        const cur = chips.querySelector('[aria-pressed="true"]').dataset.v;
-        const v = b.dataset.v === cur ? "all" : b.dataset.v;
-        $$("button", chips).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v));
-        $$(".g-row.proj", host).forEach(r => r.classList.toggle("dim", v !== "all" && r.dataset.theme !== v));
-    });
-
-    const g = $(".gantt", host);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
-        g.classList.add("pre-anim");
-        const io = new IntersectionObserver(es => es.forEach(en => {
-            if (en.isIntersecting) { g.classList.add("play"); io.disconnect(); }
-        }), { threshold: .2 });
-        io.observe(g);
-        setTimeout(() => g.classList.add("play"), 2500);     // fail-safe: never leave the bars hidden
-    }
-}
-
-function ganttLegendHTML() {
-    return `<div class="legend">
-      <span><i class="lg-bar"></i> Project duration</span>
-      <span><i class="lg-bar open"></i> Ongoing</span>
-      <span><i class="lg-ms"></i> Peer-reviewed paper</span>
-      <span><i class="lg-ms pre"></i> Preprint</span>
-      <span><i class="lg-ms first"></i> First author</span>
-    </div>`;
 }
 
 /* ============================================================
@@ -578,8 +437,212 @@ function renderGrowth(host) {
 }
 
 /* ============================================================
+   §1 (home): selected work showcase. Tabs, one interactive
+   pipeline per paper. The pipeline auto-plays stage by stage;
+   clicking a stage pauses it and shows that stage's details.
+   ============================================================ */
+function renderShowcase(host) {
+    if (!host) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cur = 0, step = 0, timer = null, playing = !reduce;
+
+    host.innerHTML = `
+      <div class="sc-tabs" role="tablist">${SITE.selected.map((s, i) => `
+        <button type="button" role="tab" data-i="${i}" style="--c:var(--c-${s.theme})"><i></i>${s.short}</button>`).join("")}
+      </div>
+      <div class="sc-panel" role="tabpanel"></div>`;
+    const panel = $(".sc-panel", host);
+
+    const draw = () => {
+        const s = SITE.selected[cur], p = findPub(s.key);
+        let n = 0;
+        const qc = s.pipeline.map((col, c) => col.some(x => x.q) ? c : -1).filter(c => c >= 0);
+        const cols = s.pipeline.map((col, c) => `<div class="pp-col${c === qc[0] ? " q-start" : ""}${c === qc.at(-1) ? " q-end" : ""}">${col.map((st, r) => {
+            st._k = n++; st._id = st.id || `c${c}r${r}`;
+            return `<button type="button" class="pp-node${st.q ? " q" : ""}${st.hot ? " hot" : ""}" data-k="${st._k}" data-id="${st._id}">
+                <em>${String(st._k + 1).padStart(2, "0")}</em><b>${st.t}</b><small>${st.s}</small></button>`;
+        }).join("")}</div>`).join("");
+        const qCols = s.pipeline.map((col, c) => col.some(x => x.q) ? c : -1).filter(c => c >= 0);
+
+        panel.style.setProperty("--c", `var(--c-${s.theme})`);
+        panel.innerHTML = `
+          <div class="sc-meta"><span><i class="swatch" style="background:var(--c-${s.theme})"></i>${s.label}</span></div>
+          <h3 class="sc-title"><a ${ext(p.url)}>${p.title}</a></h3>
+          <p class="sc-blurb">${s.blurb}</p>
+          <div class="pp-stage">
+            <div class="pp-bar"><span>How it works</span>
+              <button type="button" class="pp-play" aria-label="Play or pause the walkthrough"></button></div>
+            <div class="pp" style="--cols:${s.pipeline.length}">
+              <svg class="pp-wires" aria-hidden="true"></svg>
+              ${qCols.length ? `<div class="pp-q" data-from="${qCols[0]}" data-to="${qCols.at(-1)}"><span>Quantum circuit</span></div>` : ""}
+              ${cols}
+            </div>
+            <div class="pp-detail" aria-live="polite"></div>
+            <div class="pp-progress"><i></i></div>
+          </div>
+          <div class="sc-stats">${s.stats.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join("")}</div>
+          <div class="sc-links"><a class="btn primary" ${ext(p.url)}>Read the paper <span class="arr">→</span></a>
+            <a class="textlink" href="publications.html">All publications →</a></div>`;
+        $$(".sc-tabs button", host).forEach((b, i) => b.setAttribute("aria-selected", i === cur));
+        wire();
+        $$(".pp-node", panel).forEach(b => b.addEventListener("click", () => { playing = false; go(+b.dataset.k); }));
+        $(".pp-play", panel).addEventListener("click", () => { playing = !playing; if (playing && step >= n - 1) step = -1; schedule(); syncPlay(); });
+        go(0, true);
+    };
+
+    const flat = () => SITE.selected[cur].pipeline.flat();
+    const go = (k, first) => {
+        const all = flat(); step = k;
+        const st = all[k];
+        $$(".pp-node", panel).forEach(b => {
+            const kk = +b.dataset.k;
+            b.classList.toggle("on", kk === k);
+            b.classList.toggle("done", kk < k);
+        });
+        $$(".pp-wires path", panel).forEach(w => w.classList.toggle("live", +w.dataset.to <= k));
+        $(".pp-detail", panel).innerHTML = `<em>Step ${String(k + 1).padStart(2, "0")} of ${all.length}</em><b>${st.t}</b> ${st.d}`;
+        $(".pp-progress i", panel).style.width = ((k + 1) / all.length * 100) + "%";
+        syncPlay(); schedule(first);
+    };
+    const syncPlay = () => { const b = $(".pp-play", panel); if (b) { b.classList.toggle("paused", !playing); b.innerHTML = playing ? "❚❚ Pause" : "▶ Play"; } };
+    const schedule = first => {
+        clearTimeout(timer);
+        if (!playing) return;
+        timer = setTimeout(() => {
+            const len = flat().length;
+            if (step + 1 < len) go(step + 1);
+            else { playing = false; syncPlay(); }
+        }, first ? 1800 : 2600);
+    };
+
+    // connectors between stages, recomputed from real positions
+    const wire = () => {
+        const pp = $(".pp", panel), svg = $(".pp-wires", panel);
+        if (!pp || !pp.offsetWidth) return;
+        const s = SITE.selected[cur], box = pp.getBoundingClientRect();
+        const vertical = getComputedStyle(pp).flexDirection === "column";
+        const pos = id => { const r = $(`.pp-node[data-id="${id}"]`, pp).getBoundingClientRect(); return { l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top, cx: r.left - box.left + r.width / 2, cy: r.top - box.top + r.height / 2 }; };
+        let paths = "";
+        s.pipeline.forEach((col, c) => {
+            const next = s.pipeline[c + 1]; if (!next) return;
+            col.forEach(a => {
+                const targets = a.to ? next.filter(b => a.to.includes(b._id)) : next;
+                targets.forEach(b => {
+                    const A = pos(a._id), B = pos(b._id);
+                    let d;
+                    if (vertical) { const m = (A.b + B.t) / 2; d = `M${A.cx},${A.b} C${A.cx},${m} ${B.cx},${m} ${B.cx},${B.t}`; }
+                    else { const m = (A.r + B.l) / 2; d = `M${A.r},${A.cy} C${m},${A.cy} ${m},${B.cy} ${B.l},${B.cy}`; }
+                    paths += `<path d="${d}" data-to="${b._k}"/>`;
+                });
+            });
+        });
+        svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+        svg.setAttribute("width", box.width); svg.setAttribute("height", box.height);
+        svg.innerHTML = paths;
+        const q = $(".pp-q", pp);
+        if (q) {
+            const colsEl = $$(".pp-col", pp), f = colsEl[+q.dataset.from].getBoundingClientRect(), t = colsEl[+q.dataset.to].getBoundingClientRect();
+            Object.assign(q.style, vertical
+                ? { left: "-8px", right: "-8px", top: (f.top - box.top - 22) + "px", height: (t.bottom - f.top + 30) + "px", width: "auto" }
+                : { top: "-26px", bottom: "4px", left: (f.left - box.left - 10) + "px", width: (t.right - f.left + 20) + "px", height: "auto" });
+        }
+        $$(".pp-wires path", panel).forEach(w => w.classList.toggle("live", +w.dataset.to <= step));
+    };
+
+    $(".sc-tabs", host).addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b || +b.dataset.i === cur) return;
+        cur = +b.dataset.i; playing = !reduce; draw();
+    });
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(wire, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(wire);
+
+    // start the walkthrough only once the showcase is on screen
+    playing = false; draw();
+    if (!reduce && "IntersectionObserver" in window) {
+        const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { playing = true; syncPlay(); schedule(true); io.disconnect(); } }), { threshold: .35 });
+        io.observe(host);
+    }
+}
+
+/* ============================================================
+   Method diagrams (Publications, Research). Data in diagrams.js.
+   ============================================================ */
+const DIAGRAMS = window.DIAGRAMS || [];
+const diagramFor = p => DIAGRAMS.find(d => p.title.includes(d.key));
+function diagramHTML(d, theme) {
+    const node = ([t, s], k) => `<div class="dg-node" style="--k:${k}"><b>${t}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+    let k = 0;
+    const steps = d.steps.map(st => st.par
+        ? `<div class="dg-par">${st.par.map(x => node(x, k++)).join("")}</div>`
+        : node(st, k++)).join(`<span class="dg-arrow" aria-hidden="true"></span>`);
+    return `<div class="dg" style="--c:var(--c-${theme})"><div class="dg-flow">${steps}</div>
+        <p class="dg-result"><em>Key result</em>${d.result}</p></div>`;
+}
+
+/* Drawn covers for projects without a real figure. Inline SVG so they
+   follow the site colours and dark mode. */
+function coverSVG(kind, theme) {
+    const c = `var(--c-${theme})`, ink = "var(--ink)", mute = "var(--ink-3)", line = "var(--rule)", card = "var(--paper)";
+    const wrap = body => `<svg class="cover-svg" viewBox="0 0 400 230" role="img" aria-hidden="true">${body}</svg>`;
+    if (kind === "memes") return wrap(`
+        <g transform="translate(34 40)"><rect width="104" height="74" rx="8" fill="${card}" stroke="${line}"/><path d="M10 62l24-26 18 18 14-12 28 20z" fill="${c}" opacity=".35"/><circle cx="76" cy="20" r="8" fill="${c}" opacity=".5"/><rect x="10" y="80" width="84" height="6" rx="3" fill="${mute}" opacity=".5"/><rect x="10" y="92" width="58" height="6" rx="3" fill="${mute}" opacity=".35"/></g>
+        <g transform="translate(34 150)"><rect width="104" height="40" rx="8" fill="${card}" stroke="${line}"/><rect x="10" y="12" width="70" height="6" rx="3" fill="${mute}" opacity=".5"/><rect x="10" y="24" width="48" height="6" rx="3" fill="${mute}" opacity=".35"/></g>
+        <path d="M146 78 C180 78 180 112 206 112 M146 170 C180 170 180 120 206 120" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 5"/>
+        <circle cx="226" cy="116" r="22" fill="${c}"/><text x="226" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="${card}">VLM</text>
+        <path d="M250 104 L286 78 M250 128 L286 152" stroke="${c}" stroke-width="2"/>
+        <rect x="290" y="62" width="88" height="30" rx="15" fill="${card}" stroke="${c}"/><text x="334" y="81" text-anchor="middle" font-size="11" font-weight="600" fill="${ink}">hateful</text>
+        <rect x="290" y="138" width="88" height="30" rx="15" fill="${c}"/><text x="334" y="157" text-anchor="middle" font-size="11" font-weight="600" fill="${card}">not hateful</text>
+        <g transform="translate(300 192)"><path d="M0 14 C0 2 12 -2 22 0 C22 10 16 18 4 18 Z" fill="var(--c-med)" opacity=".8"/><text x="30" y="14" font-size="10" fill="${mute}">CO₂ logged</text></g>`);
+    if (kind === "yolo") {
+        let g = "";
+        const boxes = { "0,1": "hand", "1,3": "phone", "2,0": "turning", "1,0": "" };
+        for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) {
+            const x = 52 + q * 82, y = 46 + r * 58;
+            g += `<circle cx="${x + 26}" cy="${y + 8}" r="9" fill="${mute}" opacity=".55"/><rect x="${x + 6}" y="${y + 20}" width="40" height="14" rx="4" fill="${mute}" opacity=".35"/><rect x="${x - 4}" y="${y + 34}" width="60" height="6" rx="2" fill="${line}"/>`;
+            const lab = boxes[`${r},${q}`];
+            if (lab) g += `<rect x="${x - 2}" y="${y - 6}" width="56" height="44" rx="3" fill="none" stroke="${c}" stroke-width="2"/><rect x="${x - 2}" y="${y - 18}" width="${lab.length * 6.4 + 10}" height="13" fill="${c}"/><text x="${x + 3}" y="${y - 8}" font-size="9" font-weight="700" fill="${card}">${lab}</text>`;
+        }
+        return wrap(`<rect x="130" y="14" width="140" height="8" rx="4" fill="${line}"/>${g}`);
+    }
+    if (kind === "sentiment") return wrap(`
+        <g font-size="15" font-weight="600" fill="${ink}">
+          <rect x="30" y="34" width="150" height="44" rx="14" fill="${card}" stroke="${line}"/><text x="48" y="62">দারুণ নাটক!</text>
+          <rect x="60" y="94" width="150" height="44" rx="14" fill="${card}" stroke="${line}"/><text x="78" y="122">একদম ভালো না</text>
+          <rect x="30" y="154" width="150" height="44" rx="14" fill="${card}" stroke="${line}"/><text x="48" y="182">মোটামুটি লাগলো</text></g>
+        <path d="M222 116 h26" stroke="${c}" stroke-width="2" stroke-dasharray="4 5"/>
+        <g font-size="11" fill="${mute}">
+          <text x="262" y="74">positive</text><rect x="262" y="80" width="110" height="12" rx="6" fill="${line}"/><rect x="262" y="80" width="84" height="12" rx="6" fill="${c}"/>
+          <text x="262" y="122">negative</text><rect x="262" y="128" width="110" height="12" rx="6" fill="${line}"/><rect x="262" y="128" width="52" height="12" rx="6" fill="${c}" opacity=".7"/>
+          <text x="262" y="170">neutral</text><rect x="262" y="176" width="110" height="12" rx="6" fill="${line}"/><rect x="262" y="176" width="26" height="12" rx="6" fill="${c}" opacity=".45"/></g>`);
+    if (kind === "http") return wrap(`
+        <rect x="26" y="26" width="220" height="178" rx="10" fill="#1B1A17" stroke="${line}"/><circle cx="42" cy="42" r="4" fill="#E4835F"/><circle cx="56" cy="42" r="4" fill="#E8C35F"/><circle cx="70" cy="42" r="4" fill="#8DBE78"/>
+        <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#EDE8DC">
+          <text x="40" y="72" opacity=".6">$ ./server --port 8080</text>
+          <text x="40" y="94">GET /index.html  <tspan fill="#8DBE78">200</tspan></text>
+          <text x="40" y="112">GET /style.css   <tspan fill="#8DBE78">200</tspan></text>
+          <text x="40" y="130">GET /app.js      <tspan fill="#8DBE78">200</tspan></text>
+          <text x="40" y="148">GET /../etc/pass <tspan fill="#E4835F">403</tspan></text>
+          <text x="40" y="166">GET /logo.png    <tspan fill="#8DBE78">200</tspan></text></g>
+        <g font-size="10" fill="${mute}"><text x="270" y="44">thread pool</text>
+          ${[0, 1, 2, 3].map(i => `<rect x="270" y="${56 + i * 36}" width="104" height="24" rx="6" fill="${card}" stroke="${line}"/><rect x="270" y="${56 + i * 36}" width="${[80, 46, 98, 30][i]}" height="24" rx="6" fill="${c}" opacity="${.35 + i * .12}"/><text x="278" y="${72 + i * 36}" fill="${ink}" font-weight="600">worker ${i + 1}</text>`).join("")}</g>`);
+    if (kind === "malloc") {
+        const blocks = [[64, 1], [32, 0], [48, 1], [80, 0], [40, 1], [56, 0]];
+        let x = 28, g = "", free = [];
+        blocks.forEach(([w, used]) => { g += `<rect x="${x}" y="96" width="${w}" height="44" rx="4" fill="${used ? c : card}" stroke="${used ? c : mute}" ${used ? "" : `stroke-dasharray="4 3"`}/>`; if (!used) free.push(x + w / 2); x += w + 6; });
+        const arcs = free.slice(0, -1).map((fx, i) => `<path d="M${fx} 92 C${fx} 58 ${free[i + 1]} 58 ${free[i + 1]} 92" fill="none" stroke="${mute}" stroke-width="1.5" marker-end="url(#ah)"/>`).join("");
+        return wrap(`<defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${mute}"/></marker></defs>
+          <text x="28" y="40" font-size="11" fill="${mute}">heap (sbrk)</text>${arcs}${g}
+          <text x="${free[0] - 10}" y="58" font-size="10" fill="${mute}">free list</text>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${ink}"><text x="28" y="176">p = malloc(64);</text><text x="28" y="194">free(q);  /* first fit */</text></g>`);
+    }
+    return "";
+}
+
+/* ============================================================
    Page renderers
    ============================================================ */
+const refItem = p => `<li><span class="v">${p.venue}</span><span><a ${ext(p.url)}>${p.title}</a>${p.first ? `<span class="first">first author</span>` : ""}${diagramFor(p) ? ` <a class="dg-link" href="publications.html#p${PUBS.indexOf(p)}">diagram →</a>` : ""}</span></li>`;
+
 const pages = {
     home() {
         const conf = PUBS.filter(p => p.type === "conf").length;
@@ -594,15 +657,7 @@ const pages = {
         const news = $("#news");
         news.innerHTML = SITE.news.slice(0, 3).map(([d, t]) => `<li><time datetime="${d}">${monthName(d)}</time><span>${t}</span></li>`).join("");
 
-        $("#selected").innerHTML = SITE.selected.map(s => {
-            const p = findPub(s.key);
-            return `<article class="card">
-              <div class="meta"><span><i class="swatch" style="background:var(--c-${s.theme})"></i>${s.label}</span></div>
-              <h3><a ${ext(p.url)}>${p.title}</a></h3>
-              <p>${s.blurb}</p>
-              <span class="go">Read the paper →</span>
-            </article>`;
-        }).join("");
+        renderShowcase($("#selected"));
     },
 
     research() {
@@ -610,14 +665,22 @@ const pages = {
             const host = $(`#refs-${t}`);
             if (!host) return;
             const list = PUBS.filter(p => p.theme === t);
-            host.innerHTML = list.map(p => `<li><span class="v">${p.venue}</span><span><a ${ext(p.url)}>${p.title}</a>${p.first ? `<span class="first">first author</span>` : ""}</span></li>`).join("");
+            host.innerHTML = list.map(p => refItem(p)).join("");
+            const feat = SITE.featured && SITE.featured[t] && findPub(SITE.featured[t]);
+            if (feat && diagramFor(feat)) {
+                const fig = document.createElement("figure");
+                fig.className = "feat";
+                fig.innerHTML = `<figcaption><span>Featured method</span><a href="publications.html#p${PUBS.indexOf(feat)}">${feat.title}</a></figcaption>${diagramHTML(diagramFor(feat), t)}`;
+                const sub = host.previousElementSibling;
+                host.parentElement.insertBefore(fig, sub && sub.classList.contains("subhead") ? sub : host);
+            }
             const c = $(`#count-${t}`);
             if (c) c.textContent = `${list.length} papers · ${list.filter(p => p.type === "conf").length} peer-reviewed`;
             const tc = $(`#toc-${t}`);
             if (tc) tc.textContent = `${list.length} papers`;
         });
         const ev = $("#refs-eval");
-        if (ev) ev.innerHTML = PUBS.filter(p => p.evaluation).map(p => `<li><span class="v">${p.venue}</span><span><a ${ext(p.url)}>${p.title}</a>${p.first ? `<span class="first">first author</span>` : ""}</span></li>`).join("");
+        if (ev) ev.innerHTML = PUBS.filter(p => p.evaluation).map(p => refItem(p)).join("");
     },
 
     publications() {
@@ -625,6 +688,7 @@ const pages = {
         let fig;
         const list = $("#publist");
 
+        const openDg = new Set();
         const draw = () => {
             const q = state.q.toLowerCase();
             const shown = PUBS.filter(p =>
@@ -648,10 +712,13 @@ const pages = {
                       <a ${ext(p.url)}>${p.linkLabel}</a>
                       ${p.code ? `<a ${ext(p.code)}>Code</a>` : ""}
                       <button type="button" data-bib="${i}">BibTeX</button>
+                      ${diagramFor(p) ? `<button type="button" class="dg-btn" data-dg="${i}" aria-expanded="false">How it works</button>` : ""}
                     </div>
+                    <div class="dg-host" id="dg${i}" hidden></div>
                   </div></li>`;
             });
             list.innerHTML = html ? html + "</ol>" : `<p class="count" style="margin-top:20px">Nothing matches. Try clearing the search.</p>`;
+            openDg.forEach(i => toggleDiagram(i, true));
             fig && fig.highlight(state.theme);
             $$("#theme-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.theme));
             $$("#type-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.type));
@@ -662,35 +729,58 @@ const pages = {
         $("#theme-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) e = { target: b }; if (e.target.dataset.v) { state.theme = e.target.dataset.v; draw(); } });
         $("#type-seg").addEventListener("click", e => { if (e.target.dataset.v) { state.type = e.target.dataset.v; draw(); } });
         $("#search").addEventListener("input", e => { state.q = e.target.value; draw(); });
-        list.addEventListener("click", e => { const b = e.target.closest("[data-bib]"); if (b) copyBib(PUBS[+b.dataset.bib]); });
+        list.addEventListener("click", e => {
+            const b = e.target.closest("[data-bib]"); if (b) copyBib(PUBS[+b.dataset.bib]);
+            const d = e.target.closest("[data-dg]"); if (d) toggleDiagram(+d.dataset.dg);
+        });
+        const toggleDiagram = (i, force) => {
+            const host = $(`#dg${i}`), btn = $(`[data-dg="${i}"]`); if (!host || !btn) return;
+            const open = force ?? host.hidden;
+            open ? openDg.add(i) : openDg.delete(i);
+            if (open && !host.innerHTML) host.innerHTML = diagramHTML(diagramFor(PUBS[i]), PUBS[i].theme);
+            host.hidden = !open; btn.setAttribute("aria-expanded", open);
+        };
+        $("#dg-all").addEventListener("click", e => {
+            const open = e.target.getAttribute("aria-pressed") !== "true";
+            e.target.setAttribute("aria-pressed", open); e.target.textContent = open ? "Hide all diagrams" : "Show all diagrams";
+            PUBS.forEach((p, i) => toggleDiagram(i, open));
+        });
 
-        fig = renderFigure($("#fig1"), {
+        fig = renderSunburst($("#fig1"), {
             onTheme: t => { state.theme = state.theme === t ? "all" : t; draw(); },
             onDot: (p, i) => {
                 state.theme = "all"; state.type = "all"; state.q = ""; $("#search").value = ""; draw();
+                toggleDiagram(i, true);
                 const row = $(`#p${i}`);
                 row.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
                 row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
             }
         });
-        $("#legend1").outerHTML = legendHTML();
         const h = location.hash.slice(1);
         if (SITE.themes[h]) state.theme = h;
         draw();
+        const m = h.match(/^p(\d+)$/);
+        if (m) { toggleDiagram(+m[1], true); setTimeout(() => { const row = $(`#p${m[1]}`); if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("flash"); } }, 60); }
     },
 
     projects() {
         const groups = [...new Set(SITE.projects.map(p => p.group))];
+        const media = p => p.img
+            ? `<img src="${p.img}" alt="${p.alt || ""}" loading="lazy" class="fit-${p.fit || "cover"}">`
+            : coverSVG(p.cover, p.theme);
         $("#projects").innerHTML = groups.map((g, gi) => `
           <section class="block rise" id="${g === "Engineering" ? "engineering" : "research-code"}">
             <div class="mlabel"><span class="num">§${gi + 1}</span>${g}
               <div class="mnote">${g === "Engineering" ? "Things I build to understand how systems work underneath." : "Code behind papers and audits. Each repository has a README with results and how to run it."}</div></div>
-            <div><div class="cards">${SITE.projects.filter(p => p.group === g).map(p => `
-              <article class="card">
-                <div class="meta"><span>${g === "Engineering" ? "" : `<i class="swatch" style="background:var(--c-${p.theme})"></i>`}${p.year}</span><span>GitHub ↗</span></div>
-                <h3><a ${ext(p.url)}>${p.title}</a></h3>
-                <p>${p.desc}</p>
-                <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+            <div><div class="pcards">${SITE.projects.filter(p => p.group === g).map(p => `
+              <article class="pcard" style="--c:var(--c-${p.theme})">
+                <div class="pcard-media">${media(p)}</div>
+                <div class="pcard-body">
+                  <div class="meta"><span>${g === "Engineering" ? "" : `<i class="swatch" style="background:var(--c-${p.theme})"></i>${SITE.themes[p.theme].short} · `}${p.year}</span><span class="gh">GitHub ↗</span></div>
+                  <h3><a ${ext(p.url)}>${p.title}</a></h3>
+                  <p>${p.desc}</p>
+                  <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+                </div>
               </article>`).join("")}</div></div>
           </section>`).join("");
     },
